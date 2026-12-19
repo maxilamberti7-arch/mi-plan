@@ -1,0 +1,74 @@
+/* Mi plan · estilos de cuenta y cámara. Usa las variables del tema (--bg, --card, --ink, --mut, --line, --hot, --hotink). */
+.cx-lock, .cx-lock body { overflow: hidden; }
+.cx-gate { position: fixed; inset: 0; z-index: 900; display: flex; align-items: center; justify-content: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: rgba(0, 0, 0, .6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.cx-gate[hidden] { display: none; }
+#cxGate { background: var(--bg, #fff); }
+.cx-box { width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; background: var(--bg, #fff); color: var(--ink, #111);
+  border-radius: 24px; padding: 22px 20px; box-shadow: 0 20px 60px rgba(0, 0, 0, .25); }
+#cxGate .cx-box { box-shadow: none; }
+.cx-box h2 { margin: 18px 0 14px; font-size: 26px; }
+.cx-brand { display: flex; gap: 12px; align-items: center; }
+.cx-brand b { display: block; font-size: 20px; letter-spacing: -.01em; }
+.cx-brand small { color: var(--mut, #666); font-size: 13px; }
+.cx-logo { width: 46px; height: 46px; flex: none; border-radius: 14px; display: grid; place-items: center; font-weight: 900;
+  background: var(--card, #f3f3f3); color: var(--ink, #111); letter-spacing: -.04em; }
+.cx-logo svg { width: 30px; height: 30px; }
+.cx-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--card, #f3f3f3); margin-bottom: 16px; }
+.cx-tabs button { border: 0; background: transparent; color: var(--mut, #666); font: inherit; font-weight: 700; padding: 10px; border-radius: 10px; min-height: 44px; }
+.cx-tabs button[aria-selected="true"] { background: var(--bg, #fff); color: var(--ink, #111); box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
+.cx-box form label { display: block; font-weight: 700; font-size: 14px; margin-bottom: 12px; }
+.cx-box form input, .cx-gramos input, .cx-row input, .cx-user input, .cx-user select {
+  display: block; width: 100%; margin-top: 6px; font: inherit; font-size: 16px; color: var(--ink, #111); background: var(--card, #f3f3f3);
+  border: 1.5px solid var(--line, #ddd); border-radius: 12px; padding: 12px 14px; min-height: 48px; }
+.cx-box input:focus-visible, .cx-box select:focus-visible { outline: 2px solid var(--hot, #2bb3ff); outline-offset: 1px; }
+.cx-hint { margin: -6px 0 8px; }
+.cx-msg { min-height: 1.2em; margin: 4px 0 12px; font-size: 14px; color: #d93025; }
+.cx-msg.ok { color: var(--ok, #1f9d55); }
+.cx-msg:empty { margin: 0; min-height: 0; }
+.cx-full { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.cx-google svg { width: 20px; height: 20px; }
+.cx-or { display: flex; align-items: center; gap: 10px; color: var(--mut, #666); font-size: 13px; margin: 16px 0; }
+.cx-or::before, .cx-or::after { content: ""; flex: 1; height: 1px; background: var(--line, #ddd); }
+.cx-link { display: block; margin: 14px auto 0; border: 0; background: none; color: var(--ink, #111); font: inherit; font-size: 14px;
+  text-decoration: underline; text-underline-offset: 3px; padding: 8px; min-height: 40px; }
+.cx-msg .cx-link { display: inline; margin: 0; padding: 0; min-height: 0; color: inherit; }
+.cx-sin { color: var(--mut, #666); font-size: 13px; }
+.cx-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cx-head h2 { margin: 0; font-size: 22px; }
+.cx-x { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--card, #f3f3f3); color: var(--ink, #111); font-size: 24px; line-height: 1; }
+.cx-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; align-items: center; }
+.cx-row > * { flex: 1 1 auto; }
+.cx-row input { margin: 0; flex: 1 1 160px; }
+.cx-sub { margin: 18px 0 8px; }
+.cx-user { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--line, #ddd); color: var(--ink, #111); }
+.cx-user small { color: var(--mut, #666); }
+.cx-ctl { display: flex; gap: 6px; align-items: center; }
+.cx-ctl select, .cx-ctl input { margin: 0; width: auto; min-height: 40px; padding: 6px 8px; font-size: 14px; }
+.cx-ctl input { width: 64px; }
+
+/* Botón de cuenta en el encabezado */
+.cx-btn { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--line, #ddd); background: var(--card, #f3f3f3);
+  color: var(--ink, #111); font: inherit; font-weight: 800; display: grid; place-items: center; padding: 0; position: relative; }
+.cx-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; }
+.cx-btn.pend::after { content: ""; position: absolute; top: -1px; right: -1px; width: 10px; height: 10px; border-radius: 50%; background: var(--hot, #2bb3ff); border: 2px solid var(--bg, #fff); }
+.cx-float { position: fixed; top: max(12px, env(safe-area-inset-top)); right: 14px; z-index: 50; }
+
+/* Cámara en Comidas */
+.cx-food { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.cx-food .btn { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.cx-food svg, .cx-food + * svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.cx-video { position: relative; border-radius: 16px; overflow: hidden; background: #000; aspect-ratio: 4 / 3; margin: 14px 0 10px; }
+.cx-video video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cx-mira { position: absolute; left: 12%; right: 12%; top: 38%; bottom: 38%; border: 3px solid var(--hot, #2bb3ff); border-radius: 12px; box-shadow: 0 0 0 999px rgba(0, 0, 0, .35); }
+.cx-tabla { width: 100%; border-collapse: collapse; margin: 10px 0 14px; font-size: 15px; }
+.cx-tabla th, .cx-tabla td { text-align: right; padding: 8px 4px; border-bottom: 1px solid var(--line, #ddd); }
+.cx-tabla th:first-child, .cx-tabla td:first-child { text-align: left; }
+.cx-tabla td:last-child { font-weight: 800; }
+.cx-gramos { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 700; }
+.cx-gramos span { display: flex; align-items: center; gap: 6px; }
+.cx-gramos input { width: 110px; margin: 0; text-align: right; }
+.cx-porc { margin: 10px 0 4px; }
+@media (min-width: 700px) { .cx-sheet { align-items: center; } }
+@media (max-width: 699px) { .cx-sheet { align-items: flex-end; padding: 0; } .cx-sheet .cx-box { border-radius: 24px 24px 0 0; padding-bottom: max(22px, env(safe-area-inset-bottom)); max-height: 92vh; } }
