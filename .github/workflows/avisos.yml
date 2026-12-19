@@ -1,0 +1,38 @@
+name: Avisos
+on:
+  schedule:
+    # Times are UTC. Argentina = UTC-3.
+    - cron: '25 10 * * *'        # 07:25 movilidad
+    - cron: '5 12 * * *'         # 09:05 agua
+    - cron: '25 15 * * *'        # 12:25 caminata
+    - cron: '5 16 * * *'         # 13:05 agua
+    - cron: '5 20 * * *'         # 17:05 agua
+    - cron: '45 20 * * 1,2,4,5'  # 17:45 entreno
+    - cron: '2 14 * * 6'         # 11:02 sábado circuito KB
+    - cron: '55 22 * * *'        # 19:55 caminata
+  workflow_dispatch:
+    inputs:
+      mensaje:
+        description: 'Texto de una notificación de prueba'
+        default: 'Prueba: las notificaciones funcionan.'
+permissions:
+  contents: read
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+        working-directory: scripts
+      - run: node send.mjs
+        working-directory: scripts
+        env:
+          CRON: ${{ github.event.schedule }}
+          MANUAL: ${{ github.event.inputs.mensaje }}
+          PUSH_SUBS: ${{ secrets.PUSH_SUBS }}
+          VAPID_PUBLIC: ${{ secrets.VAPID_PUBLIC }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
