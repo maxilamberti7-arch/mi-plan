@@ -232,20 +232,33 @@ code{background:var(--card);padding:2px 6px;border-radius:6px;font-size:14px;ove
     </div>
   </div>
   <div class="card">
-    <h3>3. Datos de Salud y Zepp Life</h3>
-    <p class="mut">Zepp Life manda tus mediciones a Salud (Zepp Life → Perfil → Agregar cuentas → Apple Health). Un Atajo junta pasos, peso y grasa y los copia; acá tocás un botón y se cargan.</p>
-    <button class="btn" id="healthBtn">Traer datos de Salud</button>
-    <p class="note" id="healthMsg"></p>
-    <details style="margin-top:10px"><summary><b>Cómo armar el Atajo (una sola vez)</b></summary>
+    <h3>3. Salud y Zepp Life, automático</h3>
+    <p class="mut">Una vez configurado, el iPhone manda solo tus pasos, peso y % de grasa varias veces por día, y la app los carga sola cada vez que la abrís. Zepp Life tiene que estar mandando sus datos a Salud (Zepp Life → Perfil → Agregar cuentas → Apple Health).</p>
+    <label class="f"><span>Link del gist</span><input type="text" id="gistId" placeholder="https://gist.github.com/…" autocomplete="off"></label>
+    <label class="f"><span>Token de GitHub</span><input type="password" id="ghToken" placeholder="ghp_…" autocomplete="off"></label>
+    <div class="row"><button class="btn" id="autoSave">Guardar y probar</button><button class="btn alt" id="autoNow">Sincronizar ahora</button></div>
+    <p class="note" id="autoMsg"></p>
+    <details style="margin-top:10px"><summary><b>Configuración (una sola vez, 10 minutos)</b></summary>
+    <p class="mut"><b>A. En la compu</b></p>
     <ol class="steps">
-      <li>App <b>Atajos</b> → <b>+</b>. Agregá <b>Buscar muestras de salud</b>: Tipo <b>Pasos</b>, Fecha de inicio <b>es hoy</b>.</li>
-      <li><b>Calcular estadísticas</b>: <b>Suma</b> de Muestras de salud.</li>
-      <li><b>Buscar muestras de salud</b>: Tipo <b>Peso</b>, Ordenar por <b>Fecha de inicio</b>, <b>Más reciente primero</b>, Límite <b>1</b>. Después <b>Calcular</b> × 10 y <b>Redondear número</b>.</li>
-      <li><b>Buscar muestras de salud</b>: Tipo <b>Porcentaje de grasa corporal</b>, igual que el peso. Después <b>Calcular</b> × 1000 y <b>Redondear número</b>.</li>
-      <li><b>Texto</b>: escribí <code>sync-p</code>, insertá <b>Estadísticas</b>, escribí <code>-w</code>, insertá el primer <b>Número redondeado</b>, escribí <code>-f</code> e insertá el segundo. Todo junto, sin espacios.</li>
-      <li><b>Copiar al portapapeles</b> el Texto. Nombralo “Sincronizar mi plan” y sumalo a la pantalla de inicio.</li>
+      <li>Entrá a <a href="https://gist.github.com/">gist.github.com</a>. Nombre del archivo: <code>salud.txt</code>, contenido: <code>sync</code>. Tocá <b>Create secret gist</b> y copiá el link.</li>
+      <li>Entrá a <a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Mi%20plan%20Salud">este link</a> (ya viene solo con permiso <b>gist</b>). En Expiration elegí <b>No expiration</b>, tocá <b>Generate token</b> y copiá el token.</li>
+      <li>Pegá el link y el token arriba y tocá <b>Guardar y probar</b>.</li>
     </ol>
-    <p class="mut">Uso: tocás el Atajo, abrís Mi plan y tocás <b>Traer datos de Salud</b>.</p></details>
+    <p class="mut"><b>B. En el iPhone, app Atajos → +</b> (nombre: “Enviar Salud a Mi plan”)</p>
+    <ol class="steps">
+      <li><b>Buscar muestras de salud</b>: Pasos, Fecha de inicio <b>es hoy</b> → <b>Calcular estadísticas</b>: Suma.</li>
+      <li><b>Buscar muestras de salud</b>: Peso, ordenar por Fecha de inicio, Más reciente primero, Límite 1 → <b>Calcular</b> × 10 → <b>Redondear número</b>.</li>
+      <li><b>Buscar muestras de salud</b>: Porcentaje de grasa corporal, igual que el peso → <b>Calcular</b> × 1000 → <b>Redondear número</b>.</li>
+      <li><b>Fecha actual</b> → <b>Formatear fecha</b>: Personalizado, <code>yyyyMMdd</code>.</li>
+      <li><b>Texto</b>: <code>{"files":{"salud.txt":{"content":"sync-d</code>[Fecha formateada]<code>-p</code>[Estadísticas]<code>-w</code>[Número redondeado 1]<code>-f</code>[Número redondeado 2]<code>"}}}</code></li>
+      <li><b>Obtener contenido de URL</b>: <code>https://api.github.com/gists/</code> + el código del final del link del gist. Método <b>PATCH</b>. Encabezados: <code>Authorization</code> = <code>Bearer </code>+ tu token, y <code>Accept</code> = <code>application/vnd.github+json</code>. Cuerpo: <b>Archivo</b> → el Texto.</li>
+    </ol>
+    <p class="mut"><b>C. Que corra solo:</b> Atajos → <b>Automatización</b> → <b>+</b> → <b>Hora del día</b> → 12:00, diariamente → <b>Ejecutar inmediatamente</b> (y apagá “Notificar al ejecutar”) → acción <b>Ejecutar atajo</b> “Enviar Salud a Mi plan”. Repetilo para las 18:00 y las 23:00.</p>
+    <p class="mut">¿Sin configurar todavía? Podés seguir usando el atajo que copia y este botón:</p>
+    <button class="btn alt sm" id="healthBtn">Traer datos copiados</button>
+    <p class="note" id="healthMsg"></p>
+    </details>
   </div>
   <div class="card">
     <h3>4. IA para estimar comidas (opcional)</h3>
@@ -382,7 +395,7 @@ function editDay(f,fn){
 function editMed(f,val){if(!S.ready){toast('Cargando tus datos…');return}if(val)S.medidas[f]=val;else delete S.medidas[f];render();write(BASE+'/medidas/'+f,val)}
 function editCfg(val){S.config=val;lsSave()}
 
-function initStore(){lsLoad();S.ready=true;render();applyHash()}
+function initStore(){lsLoad();S.ready=true;render();applyHash();setTimeout(()=>autoSync(false),300)}
 
 /* ---------- FIGURE ENGINE ---------- */
 const V=a=>{a=a*Math.PI/180;return [Math.sin(a),-Math.cos(a)]};
@@ -441,22 +454,26 @@ function anim(ts){
 /* ---------- ROUTING ---------- */
 const TITLES={hoy:'Hoy',comidas:'Comidas',entreno:'Entreno',progreso:'Progreso',alertas:'Avisos'};
 let view='hoy';
+function applySync(h,quiet){
+  const m=h.match(/^pasos-(\d+)$/);
+  const g=k=>{const r=h.match(new RegExp('-'+k+'(\\d+)'));return r?+r[1]:null};
+  const dd=g('d');let tf=today();if(dd){const x=String(dd);if(x.length===8)tf=x.slice(0,4)+'-'+x.slice(4,6)+'-'+x.slice(6,8)}
+  if(tf>today())tf=today();
+  const p=m?+m[1]:g('p');let w=g('w'),fz=g('f');const msg=[];
+  if(w!=null){w=w/10;if(!(w>=40&&w<=250))w=null}
+  if(fz!=null){fz=fz/1000;if(fz<1)fz*=100;fz=Math.round(fz*10)/10;if(!(fz>=3&&fz<=70))fz=null}
+  if(p!=null&&(S.dias[tf]||{}).pasos!==p){editDay(tf,d=>d.pasos=p);msg.push(fmt(p)+' pasos')}
+  const lastM=Object.values(S.medidas).filter(x=>x&&x.fecha<tf).sort((a,b)=>a.fecha<b.fecha?1:-1);const cur=S.medidas[tf]||{};
+  const lw=cur.peso??(lastM.find(x=>x.peso)||{}).peso,lf=cur.grasa??(lastM.find(x=>x.grasa)||{}).grasa;
+  if(w!=null&&lw!=null&&Math.abs(w-lw)<0.05)w=null;if(fz!=null&&lf!=null&&Math.abs(fz-lf)<0.05)fz=null;
+  if(w!=null||fz!=null){const o={...(S.medidas[tf]||{fecha:tf})};if(w!=null){o.peso=w;msg.push(fmt1(w)+' kg')}if(fz!=null){o.grasa=fz;msg.push(fmt1(fz)+' % grasa')}editMed(tf,o)}
+  if(msg.length)toast('Desde Salud: '+msg.join(' · '));else if(!quiet)toast('Ya tenías estos datos de Salud');
+  return msg.length;
+}
 function applyHash(){
   const h=location.hash.slice(1);
-  const m=h.match(/^pasos-(\d+)$/);
-  const sy=/^sync(-[pwf]\d+)*$/.test(h);
-  if(m||sy){
-    if(S.ready){
-      const g=k=>{const r=h.match(new RegExp('-'+k+'(\\d+)'));return r?+r[1]:null};
-      const p=m?+m[1]:g('p');let w=g('w'),fz=g('f');const msg=[];
-      if(w!=null){w=w/10;if(!(w>=40&&w<=250))w=null}
-      if(fz!=null){fz=fz/1000;if(fz<1)fz*=100;fz=Math.round(fz*10)/10;if(!(fz>=3&&fz<=70))fz=null}
-      if(p!=null){editDay(today(),d=>d.pasos=p);msg.push(fmt(p)+' pasos')}
-      const lastM=Object.values(S.medidas).filter(x=>x&&x.fecha<today()).sort((a,b)=>a.fecha<b.fecha?1:-1);const lw=(lastM.find(x=>x.peso)||{}).peso,lf=(lastM.find(x=>x.grasa)||{}).grasa;if(w!=null&&Math.abs(w-lw)<0.05&&!(S.medidas[today()]||{}).peso)w=null;if(fz!=null&&Math.abs(fz-lf)<0.05&&!(S.medidas[today()]||{}).grasa)fz=null;
-      if(w!=null||fz!=null){const f=today(),o={...(S.medidas[f]||{fecha:f})};if(w!=null){o.peso=w;msg.push(fmt1(w)+' kg')}if(fz!=null){o.grasa=fz;msg.push(fmt1(fz)+' % grasa')}editMed(f,o)}
-      toast(msg.length?'Desde Salud: '+msg.join(' · '):'No llegaron datos de Salud');
-      history.replaceState(null,'','#hoy');
-    }
+  if(/^pasos-\d+$/.test(h)||/^sync(-[dpwf]\d+)*$/.test(h)){
+    if(S.ready){applySync(h,false);history.replaceState(null,'','#hoy')}
     show('hoy');return;
   }
   show(TITLES[h]?h:'hoy');if(h==='alertas'&&typeof pushStatus==='function')pushStatus();
@@ -639,7 +656,23 @@ async function enablePush(){
   try{const sub=(await swReg.pushManager.getSubscription())||await swReg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUBLIC)});$('pushMsg').textContent='Permiso dado. Falta guardar el código de abajo en GitHub.';showSub(sub)}
   catch(e){$('pushMsg').textContent='No se pudo activar: '+(e&&e.message||e)}
 }
-function syncFromText(txt){const m=String(txt||'').trim().match(/sync(-[pwf]\d+)+/);if(!m){$('healthMsg').textContent='No encontré datos. Corré primero el Atajo “Sincronizar mi plan”.';return}history.replaceState(null,'','#'+m[0]);applyHash();$('healthMsg').textContent='Listo, datos cargados.'}
+function syncFromText(txt){const m=String(txt||'').trim().match(/sync(-[dpwf]\d+)+/);if(!m){$('healthMsg').textContent='No encontré datos. Corré primero el Atajo.';return}applySync(m[0],false);$('healthMsg').textContent='Listo, datos cargados.'}
+let syncing=false;
+async function autoSync(manual){
+  const c=S.config||{};if(!c.gistId||!c.ghToken){if(manual)$('autoMsg').textContent='Primero guardá el link del gist y el token.';return}
+  if(syncing)return;syncing=true;
+  try{
+    const r=await fetch('https://api.github.com/gists/'+encodeURIComponent(c.gistId),{headers:{Authorization:'Bearer '+c.ghToken,Accept:'application/vnd.github+json'},cache:'no-store'});
+    if(!r.ok)throw new Error(r.status===401||r.status===403?'el token no sirve o venció':r.status===404?'no encuentro el gist':'error '+r.status);
+    const g=await r.json();const txt=Object.values(g.files||{}).map(f=>f.content||'').join(' ');
+    const m=txt.match(/sync(-[dpwf]\d+)+/);
+    if(!m){$('autoMsg').textContent='Conectado. Todavía no llegaron datos del Atajo.';return}
+    applySync(m[0],!manual);
+    $('autoMsg').textContent='Conectado. Último dato de Salud: '+new Date(g.updated_at).toLocaleString('es-AR',{weekday:'short',hour:'2-digit',minute:'2-digit'});
+  }catch(e){$('autoMsg').textContent='No pude sincronizar: '+e.message}
+  finally{syncing=false}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')autoSync(false)});
 
 /* ---------- EVENTS ---------- */
 document.addEventListener('click',async e=>{
@@ -663,6 +696,8 @@ document.addEventListener('click',async e=>{
   else if(b.id==='testBtn'){if(swReg&&'Notification' in window&&Notification.permission==='granted')swReg.showNotification('Mi plan',{body:'Así te van a llegar los avisos.',icon:'icons/icon-192.png'});else toast('Primero activá las notificaciones')}
   else if(b.id==='subCopy'){try{await navigator.clipboard.writeText($('subTxt').value);toast('Código copiado')}catch(e){$('subTxt').select();toast('Seleccioná y copiá el texto')}}
   else if(b.id==='subDone'){editCfg({...S.config,pushOk:true});pushStatus()}
+  else if(b.id==='autoSave'){const gid=($('gistId').value.trim().match(/[0-9a-f]{20,}/i)||[''])[0],tok=$('ghToken').value.trim();if(!gid||!tok){$('autoMsg').textContent='Pegá el link del gist y el token.';return}editCfg({...S.config,gistId:gid,ghToken:tok});$('ghToken').value='';$('gistId').value='';autoSync(true)}
+  else if(b.id==='autoNow')autoSync(true);
   else if(b.id==='healthBtn'){try{syncFromText(await navigator.clipboard.readText())}catch(e){$('healthMsg').textContent='No pude leer lo copiado. Tocá de nuevo y elegí “Pegar”.'}}
   else if(b.id==='keySave'){const c={...S.config};c.apiKey=$('apiKey').value.trim();editCfg(c);sampleFn=null;$('apiKey').value='';$('keyMsg').textContent=c.apiKey?'Clave guardada en este celular.':'Clave borrada.'}
   else if(b.id==='bkCopy'){try{await navigator.clipboard.writeText(JSON.stringify({dias:S.dias,medidas:S.medidas}));toast('Respaldo copiado')}catch(e){toast('No se pudo copiar')}}
