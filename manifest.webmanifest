@@ -1,11 +1,11 @@
 {
-  "name": "Mi plan",
+  "name": "Cuestión de peso",
   "short_name": "Mi plan",
   "start_url": "./#hoy",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#ff5a36",
+  "background_color": "#07090b",
+  "theme_color": "#07090b",
   "lang": "es-AR",
   "icons": [
     {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
