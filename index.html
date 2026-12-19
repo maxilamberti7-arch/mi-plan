@@ -565,7 +565,7 @@ const lsLoad=()=>{try{const o=JSON.parse(localStorage.getItem(LSK)||'{}');S.dias
 const lsSave=()=>{try{localStorage.setItem(LSK,JSON.stringify({dias:S.dias,medidas:S.medidas,config:S.config}))}catch(e){}};
 const chains={};
 function write(path,val){
-  if(!DB){lsSave();return}
+  if(!DB){lsSave();if(window.MiPlanCloud&&MiPlanCloud.on)MiPlanCloud.queue(path,val);return}
   const run=()=>(val===null?DB.doc(path).delete():DB.doc(path).set(val)).catch(e=>{toast(e&&e.code==='quota_exceeded'?'No hay más espacio para guardar':'No se pudo guardar, probá de nuevo')});
   chains[path]=(chains[path]||Promise.resolve()).then(run);
 }
@@ -575,7 +575,7 @@ function editDay(f,fn){
   const d=structuredClone(S.dias[f]||blankDay(f));fn(d);S.dias[f]=d;render();write(BASE+'/dias/'+f,d);
 }
 function editMed(f,val){if(!S.ready){toast('Cargando tus datos…');return}if(val)S.medidas[f]=val;else delete S.medidas[f];render();write(BASE+'/medidas/'+f,val)}
-function editCfg(val){S.config=val;lsSave()}
+function editCfg(val){S.config=val;lsSave();if(window.MiPlanCloud&&MiPlanCloud.on)MiPlanCloud.queue('config',val)}
 
 function initStore(){lsLoad();S.ready=true;render();applyHash();setTimeout(()=>autoSync(false),300)}
 
@@ -998,7 +998,7 @@ function renderComidas(){
   const d=dayData(foodDay),tot=totals(d),tg=targetFor(foodDay);
   $('dayTot').textContent=`${fmt(tot.k)} / ${fmt(tg.kcal)} kcal · ${fmt(tot.p)} g prot`;
   const list=(d.comidas||[]).slice().sort((a,b)=>a.hora<b.hora?-1:1);
-  $('meals').innerHTML=list.length?list.map(c=>`<div class="meal"><span class="t">${esc(c.hora)}</span><span>${esc(c.texto)}<br><span class="mut">${fmt(c.prot||0)} g proteína</span></span><input type="number" inputmode="numeric" value="${Math.round(+c.kcal||0)}" data-kc="${esc(c.id)}" aria-label="Calorías"><button class="x" data-del="${esc(c.id)}" aria-label="Borrar">×</button></div>`).join(''):'<p class="mut">Nada anotado este día.</p>';
+  $('meals').innerHTML=list.length?list.map(c=>`<div class="meal"><span class="t">${esc(c.hora)}</span><span>${esc(c.texto)}<br><span class="mut">${fmt(c.prot||0)} g proteína${c.carb!=null?` · ${fmt(c.carb)} g carbos · ${fmt(c.grasa||0)} g grasa`:''}</span></span><input type="number" inputmode="numeric" value="${Math.round(+c.kcal||0)}" data-kc="${esc(c.id)}" aria-label="Calorías"><button class="x" data-del="${esc(c.id)}" aria-label="Borrar">×</button></div>`).join(''):'<p class="mut">Nada anotado este día.</p>';
 }
 function sessCard(key,i,hechos,isToday){
   const [id,sets]=i,ex=EX[id];const k=key+':'+id;
@@ -1065,8 +1065,9 @@ async function estimate(){
   const txt=$('foodIn').value.trim();if(!txt){toast('Escribí qué comiste');return}
   const btn=$('estBtn');btn.disabled=true;$('estMsg').textContent='Calculando…';
   let items=null,src='ia';
-  const key=(S.config&&S.config.apiKey)||'';
-  if(key){try{
+  const key=(S.config&&S.config.apiKey)||'';let nota='';
+  if(window.MiPlanCloud&&MiPlanCloud.ready){try{const r=await MiPlanCloud.invoke({modo:'texto',texto:txt});if(r&&Array.isArray(r.items))items=r.items.map(cloudItem);nota=r&&r.nota||''}catch(e){toast(e.message+': uso la estimación rápida')}}
+  else if(key){try{
     if(!sampleFn){const mod=await import(SDK_URL);const Anthropic=mod.default||mod.Anthropic;sampleFn=new Anthropic({apiKey:key,dangerouslyAllowBrowser:true})}
     const prompt=`Sos nutricionista en Argentina. Estimá calorías y proteína de lo que comió esta persona (hombre adulto, porciones argentinas típicas si no aclara cantidad; si es comida de restaurante o casera, usá estimaciones realistas, no optimistas).\nTexto: """${txt}"""\nRespondé SOLO con JSON válido con esta forma: {"items":[{"nombre":"texto corto con la cantidad","kcal":numero,"prot":numero_en_gramos}]}. Separá cada alimento o bebida en un item.`;
     const r=await sampleFn.messages.create({model:'claude-opus-5-5',max_tokens:4000,output_config:{effort:'low'},messages:[{role:'user',content:prompt}]});
@@ -1078,7 +1079,7 @@ async function estimate(){
   btn.disabled=false;
   if(!items.length){$('estMsg').textContent='';pending={txt,items:[{nombre:txt.slice(0,80),kcal:0,prot:0}],src};}
   else pending={txt,items,src};
-  $('estMsg').textContent=src==='ia'?'Estimado con IA. Revisá y ajustá si hace falta.':(items.length?'Estimación rápida sin IA: revisala.':'No lo reconocí: cargá las calorías a mano.');
+  $('estMsg').textContent=src==='ia'?'Estimado con IA. Revisá y ajustá si hace falta.'+(nota?' '+nota:''):(items.length?'Estimación rápida sin IA: revisala.':'No lo reconocí: cargá las calorías a mano.');
   renderPrev();
 }
 function renderPrev(){
@@ -1086,8 +1087,8 @@ function renderPrev(){
   const tk=pending.items.reduce((a,i)=>a+(+i.kcal||0),0),tp=pending.items.reduce((a,i)=>a+(+i.prot||0),0);
   $('prev').innerHTML=`<div style="margin-top:14px">`+pending.items.map((i,n)=>`<div class="it"><span>${esc(i.nombre)}</span><input type="number" inputmode="numeric" value="${i.kcal}" data-pk="${n}" aria-label="kcal de ${esc(i.nombre)}"><span class="mut">${i.prot} g prot</span></div>`).join('')+`<div class="row" style="justify-content:space-between;margin-top:10px"><b>${fmt(tk)} kcal · ${fmt(tp)} g proteína</b><div class="row"><button class="btn alt sm" id="pvCancel">Cancelar</button><button class="btn sm" id="pvSave">Guardar</button></div></div></div>`;
 }
-function addMeal(texto,kcal,prot){
-  editDay(foodDay,d=>{d.comidas=d.comidas||[];d.comidas.push({id:uid(),hora:foodDay===today()?hhmm():'12:00',texto,kcal:Math.round(kcal),prot:Math.round(prot)})});
+function addMeal(texto,kcal,prot,extra){
+  editDay(foodDay,d=>{d.comidas=d.comidas||[];d.comidas.push({id:uid(),hora:foodDay===today()?hhmm():'12:00',texto,kcal:Math.round(kcal),prot:Math.round(prot),...(extra||{})})});
   toast(`Sumado: ${fmt(kcal)} kcal`);
 }
 
@@ -1153,7 +1154,7 @@ document.addEventListener('click',async e=>{
   else if(b.id==='dNext'){if(foodDay<today()){foodDay=addDays(foodDay,1);pending=null;renderPrev();renderComidas()}}
   else if(b.id==='estBtn')estimate();
   else if(b.id==='pvCancel'){pending=null;renderPrev();$('estMsg').textContent=''}
-  else if(b.id==='pvSave'&&pending){const tk=pending.items.reduce((a,i)=>a+(+i.kcal||0),0),tp=pending.items.reduce((a,i)=>a+(+i.prot||0),0);addMeal(pending.txt,tk,tp);pending=null;renderPrev();$('foodIn').value='';$('estMsg').textContent=''}
+  else if(b.id==='pvSave'&&pending){const tk=pending.items.reduce((a,i)=>a+(+i.kcal||0),0),tp=pending.items.reduce((a,i)=>a+(+i.prot||0),0),ex={};['carb','grasa'].forEach(k=>{if(pending.items.some(i=>i[k]!=null))ex[k]=Math.round(pending.items.reduce((a,i)=>a+(+i[k]||0),0))});addMeal(pending.txt,tk,tp,ex);pending=null;renderPrev();$('foodIn').value='';$('estMsg').textContent=''}
   else if(b.dataset.q!=null){const q=QUICK[+b.dataset.q];addMeal(q[0],q[1],q[2])}
   else if(b.dataset.del)editDay(foodDay,d=>d.comidas=(d.comidas||[]).filter(c=>c.id!==b.dataset.del));
   else if(b.dataset.mdel)editMed(b.dataset.mdel,null);
@@ -1189,7 +1190,16 @@ $('quick').innerHTML=QUICK.map((q,i)=>`<button data-q="${i}">${esc(q[0])} · ${f
 show('hoy');applyHash();
 requestAnimationFrame(anim);
 initStore();
+/* Puente para cuenta.js y comida-ia.js (archivos aparte) */
+function cloudItem(i){return {nombre:String(i.nombre||'').slice(0,80)+(i.gramos>0?` (${Math.round(i.gramos)} g)`:''),kcal:Math.max(0,Math.round(+i.kcal||0)),prot:Math.max(0,Math.round(+i.prot||0)),carb:Math.max(0,Math.round(+i.carb||0)),grasa:Math.max(0,Math.round(+i.grasa||0))}}
+window.MiPlanApp={S,render,lsSave,toast,addMeal,cloudItem,
+  setPending(txt,items,msg){pending={txt,items,src:'ia'};$('estMsg').textContent=msg||'';renderPrev();$('prev').scrollIntoView({behavior:'smooth',block:'nearest'})}};
 }
 </script>
+<link rel="stylesheet" href="cuenta.css">
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="cuenta.js"></script>
+<script src="comida-ia.js"></script>
 </body>
 </html>
