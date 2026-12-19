@@ -226,9 +226,9 @@ code{background:var(--card);padding:2px 6px;border-radius:6px;font-size:14px;ove
     <div class="row"><button class="btn" id="pushBtn">Activar notificaciones</button><button class="btn alt" id="testBtn">Probar</button></div>
     <p class="note" id="pushMsg"></p>
     <div id="subBox" style="display:none;margin-top:12px">
-      <p class="mut" style="margin:0 0 8px">Último paso: copiá este código y pegámelo en el chat de Claude. Con eso tu iPhone queda anotado para recibir los avisos.</p>
+      <p class="mut" style="margin:0 0 8px">Último paso: copiá este código y guardalo en GitHub como secreto <b>PUSH_SUBS</b> (<a href="https://github.com/maxilamberti7-arch/mi-plan/settings/secrets/actions/new">abrir</a>). Con eso tu iPhone queda anotado para recibir los avisos.</p>
       <textarea id="subTxt" readonly style="font-size:12px;min-height:110px"></textarea>
-      <div class="row" style="margin-top:8px"><button class="btn sm" id="subCopy">Copiar código</button><button class="btn alt sm" id="subDone">Ya lo mandé</button></div>
+      <div class="row" style="margin-top:8px"><button class="btn sm" id="subCopy">Copiar código</button><button class="btn alt sm" id="subDone">Ya lo guardé</button></div>
     </div>
   </div>
   <div class="card">
@@ -627,7 +627,7 @@ async function pushStatus(){
   $('installCard').style.display=isStandalone()?'none':'block';
   if(!swReg||!('PushManager' in window)||!('Notification' in window)){$('pushMsg').textContent=isStandalone()?'Este celular no admite notificaciones web: necesitás iOS 16.4 o más nuevo.':'Primero instalá la app en la pantalla de inicio.';return}
   const sub=await swReg.pushManager.getSubscription();
-  if(sub){$('pushMsg').textContent=S.config.pushOk?'Notificaciones activas en este celular.':'Permiso dado. Falta mandarme el código de abajo.';showSub(sub)}
+  if(sub){$('pushMsg').textContent=S.config.pushOk?'Notificaciones activas en este celular.':'Permiso dado. Falta guardar el código de abajo en GitHub.';showSub(sub)}
   else $('pushMsg').textContent=Notification.permission==='denied'?'Las notificaciones están bloqueadas: activalas en Ajustes → Notificaciones → Mi plan.':'';
 }
 function showSub(sub){$('subBox').style.display=S.config.pushOk?'none':'block';$('subTxt').value=JSON.stringify(sub.toJSON())}
@@ -636,7 +636,7 @@ async function enablePush(){
   if(!swReg||!('PushManager' in window)){toast('Este celular no admite notificaciones web');return}
   const perm=await Notification.requestPermission();
   if(perm!=='granted'){$('pushMsg').textContent='No diste permiso. Podés activarlo en Ajustes → Notificaciones → Mi plan.';return}
-  try{const sub=(await swReg.pushManager.getSubscription())||await swReg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUBLIC)});$('pushMsg').textContent='Permiso dado. Falta mandarme el código de abajo.';showSub(sub)}
+  try{const sub=(await swReg.pushManager.getSubscription())||await swReg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUBLIC)});$('pushMsg').textContent='Permiso dado. Falta guardar el código de abajo en GitHub.';showSub(sub)}
   catch(e){$('pushMsg').textContent='No se pudo activar: '+(e&&e.message||e)}
 }
 function syncFromText(txt){const m=String(txt||'').trim().match(/sync(-[pwf]\d+)+/);if(!m){$('healthMsg').textContent='No encontré datos. Corré primero el Atajo “Sincronizar mi plan”.';return}history.replaceState(null,'','#'+m[0]);applyHash();$('healthMsg').textContent='Listo, datos cargados.'}
@@ -661,7 +661,7 @@ document.addEventListener('click',async e=>{
   else if(b.id==='mSave'){const f=$('mFecha').value,p=parseFloat($('mPeso').value),g=parseFloat($('mGrasa').value),c=parseFloat($('mCint').value);if(!f||!(p>0)){toast('Poné al menos la fecha y el peso');return}const v={fecha:f,peso:p};if(g>0)v.grasa=g;if(c>0)v.cintura=c;editMed(f,v);['mPeso','mGrasa','mCint'].forEach(i=>$(i).value='');toast('Medición guardada')}
   else if(b.id==='pushBtn')enablePush();
   else if(b.id==='testBtn'){if(swReg&&'Notification' in window&&Notification.permission==='granted')swReg.showNotification('Mi plan',{body:'Así te van a llegar los avisos.',icon:'icons/icon-192.png'});else toast('Primero activá las notificaciones')}
-  else if(b.id==='subCopy'){try{await navigator.clipboard.writeText($('subTxt').value);toast('Código copiado: pegámelo en el chat')}catch(e){$('subTxt').select();toast('Seleccioná y copiá el texto')}}
+  else if(b.id==='subCopy'){try{await navigator.clipboard.writeText($('subTxt').value);toast('Código copiado')}catch(e){$('subTxt').select();toast('Seleccioná y copiá el texto')}}
   else if(b.id==='subDone'){editCfg({...S.config,pushOk:true});pushStatus()}
   else if(b.id==='healthBtn'){try{syncFromText(await navigator.clipboard.readText())}catch(e){$('healthMsg').textContent='No pude leer lo copiado. Tocá de nuevo y elegí “Pegar”.'}}
   else if(b.id==='keySave'){const c={...S.config};c.apiKey=$('apiKey').value.trim();editCfg(c);sampleFn=null;$('apiKey').value='';$('keyMsg').textContent=c.apiKey?'Clave guardada en este celular.':'Clave borrada.'}
