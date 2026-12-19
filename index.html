@@ -1299,15 +1299,18 @@ initStore();
 /* Puente para cuenta.js y comida-ia.js (archivos aparte) */
 function cloudItem(i){return {nombre:String(i.nombre||'').slice(0,80)+(i.gramos>0?` (${Math.round(i.gramos)} g)`:''),kcal:Math.max(0,Math.round(+i.kcal||0)),prot:Math.max(0,Math.round(+i.prot||0)),carb:Math.max(0,Math.round(+i.carb||0)),grasa:Math.max(0,Math.round(+i.grasa||0))}}
 window.MiPlanApp={S,render,lsSave,toast,addMeal,cloudItem,cfg,CFG_DEF,
-  setConfig(o){editCfg({...(S.config||{}),...o});render()},
+  setConfig(o){editCfg({...(S.config||{}),...o});render();if(o.entreno&&window.MiPlanAvisos)MiPlanAvisos.resync()},
+  setMedida(f,v){editMed(f,v)},
   lastPeso(){const m=Object.values(S.medidas).filter(x=>x&&x.peso).sort((a,b)=>a.fecha<b.fecha?1:-1)[0];return m?m.peso:null},
   setPending(txt,items,msg){pending={txt,items,src:'ia'};$('estMsg').textContent=msg||'';renderPrev();$('prev').scrollIntoView({behavior:'smooth',block:'nearest'})}};
 }
 </script>
 <link rel="stylesheet" href="cuenta.css">
+<link rel="stylesheet" href="perfil.css">
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
 <script src="cuenta.js"></script>
 <script src="comida-ia.js"></script>
+<script src="perfil.js"></script>
 </body>
 </html>

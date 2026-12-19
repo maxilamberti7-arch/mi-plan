@@ -162,6 +162,7 @@
       lastPull = Date.now();
       await flush();
       estado();
+      document.dispatchEvent(new CustomEvent('miplan:sync'));
     } catch (e) {
       console.warn('No se pudo sincronizar', e);
       fallo(e, 'traer tus datos de la nube');
@@ -242,14 +243,6 @@
     if (a === 'cerrar-panel') { const p = $('cxPanel'); if (p) p.hidden = true; document.documentElement.classList.remove('cx-lock'); return; }
     if (a === 'salir') { await signOut(); return; }
     if (a === 'sync') { await pull(); APP.toast('Listo, sincronizado'); panel(); return; }
-    if (a === 'rol') {
-      const id = b.dataset.id, fila = b.closest('.cx-user');
-      const rol = fila.querySelector('select').value, tope = parseInt(fila.querySelector('input').value, 10);
-      b.disabled = true;
-      const { error } = await sb.rpc('admin_actualizar', { usuario: id, nuevo_rol: rol, nuevo_tope: isNaN(tope) ? 30 : tope });
-      APP.toast(error ? error.message : 'Usuario actualizado'); b.disabled = false;
-      return;
-    }
   });
   document.addEventListener('submit', async (ev) => {
     if (ev.target.id !== 'cxForm') return;
@@ -327,26 +320,12 @@
       <p><b>${esc(pf.nombre || u.email)}</b><br><span class="mut">${esc(u.email)}${pf.rol === 'admin' ? ' · admin' : ''}</span></p>
       <p class="mut" id="cxEstado"></p>
       <div class="cx-row"><button class="btn alt sm" data-cx="sync">Sincronizar ahora</button><button class="btn alt sm" data-cx="salir">Cerrar sesión</button></div>
+      <div class="cx-row"><button class="btn sm" data-pf="abrir">Mi perfil y plan</button>${pf.rol === 'admin' ? '<button class="btn sm" data-pf="admin">Panel de admin</button>' : ''}</div>
       <p class="mut">La IA de comidas (texto, foto, etiqueta) está incluida: hasta ${esc(pf.ia_por_dia ?? 30)} consultas por día.</p>
-      ${pf.rol === 'admin' ? '<h3 class="cx-sub">Usuarios</h3><div id="cxUsers" class="mut">Cargando…</div>' : ''}
     </div>`;
     p.hidden = false; document.documentElement.classList.add('cx-lock');
     estado();
-    if (pf.rol === 'admin') usuarios();
   }
-  async function usuarios() {
-    const el = $('cxUsers'); if (!el) return;
-    const { data, error } = await sb.from('perfiles').select('id,email,nombre,rol,ia_por_dia,creado').order('creado', { ascending: false }).limit(200);
-    if (error) { el.textContent = 'No se pudo cargar la lista.'; return; }
-    el.innerHTML = `<p class="mut">${data.length} usuario${data.length === 1 ? '' : 's'}</p>` + data.map((x) => {
-      const yo = x.id === Cloud.user.id;
-      return `<div class="cx-user"><span>${esc(x.email || x.nombre || x.id)}<br><small>desde ${esc(String(x.creado).slice(0, 10))}${yo ? ' · vos' : ''}</small></span>` +
-        (yo ? `<small>${esc(x.rol)} · IA ${esc(x.ia_por_dia)}/día</small>` :
-        `<span class="cx-ctl"><select aria-label="Rol de ${esc(x.email)}"><option value="usuario"${x.rol === 'usuario' ? ' selected' : ''}>Usuario</option><option value="admin"${x.rol === 'admin' ? ' selected' : ''}>Admin</option></select>` +
-        `<input type="number" inputmode="numeric" min="0" max="1000" value="${esc(x.ia_por_dia)}" aria-label="Consultas de IA por día"><button class="btn alt sm" data-cx="rol" data-id="${esc(x.id)}">Guardar</button></span>`) + '</div>';
-    }).join('');
-  }
-
   /* ---------- ARRANQUE ---------- */
   sb.auth.onAuthStateChange((evento, session) => {
     const antes = Cloud.user && Cloud.user.id;
