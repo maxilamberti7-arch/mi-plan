@@ -77,6 +77,14 @@ create policy "editar perfil propio" on public.perfiles
   for update using (id = auth.uid()) with check (id = auth.uid());
 drop policy if exists "admin edita perfiles" on public.perfiles;
 
+-- Permisos de tabla (los proyectos nuevos de Supabase no los dan solos).
+grant usage on schema public to authenticated, service_role;
+grant select, insert, update, delete on public.dias, public.medidas to authenticated;
+grant select on public.perfiles, public.uso_ia to authenticated;
+grant all on public.perfiles, public.dias, public.medidas, public.uso_ia to service_role;
+grant usage, select on all sequences in schema public to service_role;
+grant execute on function public.es_admin() to authenticated, service_role;
+
 -- Un usuario común solo puede cambiar su nombre y sus ajustes, no su rol ni su tope de IA.
 revoke update on public.perfiles from authenticated;
 grant update (nombre, config) on public.perfiles to authenticated;
