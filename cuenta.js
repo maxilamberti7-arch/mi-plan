@@ -60,12 +60,30 @@
         if (r.error) throw r.error;
         delete meta.pend[k]; saveMeta();
       }
-      meta.ok = Date.now(); saveMeta(); estado();
+      meta.ok = Date.now(); saveMeta(); Cloud.error = null; avisado = false; estado();
+      if (!Object.keys(meta.pend).length) localStorage.removeItem(RESP(uid));
     } catch (e) {
       console.warn('No se pudo subir', e);
-      estado('Sin conexión: se sube cuando vuelva');
+      fallo(e, 'guardar en la nube');
     } finally { flushing = false; }
     if (Object.keys(meta.pend).length) { clearTimeout(flushT); flushT = setTimeout(flush, 20000); }
+  }
+  // Copia de seguridad local por cuenta: nada se borra del celu sin dejar una copia.
+  const RESP = (uid) => 'miplan-respaldo-' + uid;
+  function respaldar(uid) {
+    const S = APP.S;
+    if (!uid || (!Object.keys(S.dias).length && !Object.keys(S.medidas).length)) return;
+    try { localStorage.setItem(RESP(uid), JSON.stringify({ dias: S.dias, medidas: S.medidas, config: cloudCfg(S.config), cuando: Date.now() })); } catch (e) {}
+  }
+  function leerRespaldo(uid) { try { return JSON.parse(localStorage.getItem(RESP(uid)) || 'null'); } catch (e) { return null; } }
+  let avisado = false;
+  function fallo(e, donde) {
+    const t = (e && (e.message || e.code)) || '';
+    const txt = /permission denied|42501|row-level security/i.test(t) ? 'La nube rechazó el guardado (permisos de la base).'
+      : /fetch|network|Failed/i.test(t) ? 'Sin conexión: se sube cuando vuelva internet.'
+      : 'No se pudo ' + donde + ': ' + t;
+    Cloud.error = txt; estado(txt);
+    if (!avisado) { avisado = true; APP.toast(txt); }
   }
   const cloudCfg = (c) => { const o = { ...(c || {}) }; LOCAL_ONLY.forEach((k) => delete o[k]); return o; };
   addEventListener('online', () => flush());
@@ -105,7 +123,8 @@
       Cloud.perfil = perf.data || null;
       const primera = meta.uid !== uid;
       if (primera && meta.uid) {
-        // Este celu tenía datos de otra cuenta: no se mezclan.
+        // Este celu tenía datos de otra cuenta: no se mezclan (quedan en su copia de seguridad).
+        respaldar(meta.uid);
         S.dias = {}; S.medidas = {}; S.config = Object.fromEntries(Object.entries(S.config || {}).filter(([k]) => LOCAL_ONLY.includes(k)));
         meta.pend = {};
       }
@@ -126,8 +145,14 @@
           else delete S[tabla][fecha];                     // se borró desde otro dispositivo
         }
       }
+      const resp = primera && leerRespaldo(uid);
+      if (resp) {
+        // Datos de esta cuenta que quedaron en el celu al cerrar sesión: se suman y se suben.
+        for (const [f, d] of Object.entries(resp.dias || {})) { S.dias[f] = S.dias[f] ? unirDia(structuredClone(S.dias[f]), d) : d; meta.pend['dias/' + f] = 1; }
+        for (const [f, m] of Object.entries(resp.medidas || {})) { if (!S.medidas[f]) { S.medidas[f] = m; meta.pend['medidas/' + f] = 1; } }
+      }
       const nubeCfg = (perf.data && perf.data.config) || {};
-      if (primera && !Object.keys(nubeCfg).length) meta.pend.config = 1;
+      if (primera && !Object.keys(nubeCfg).length && Object.keys(cloudCfg(S.config)).length) meta.pend.config = 1;
       if (!meta.pend.config) {
         const loc = Object.fromEntries(Object.entries(S.config || {}).filter(([k]) => LOCAL_ONLY.includes(k)));
         S.config = { ...nubeCfg, ...loc };
@@ -139,7 +164,7 @@
       estado();
     } catch (e) {
       console.warn('No se pudo sincronizar', e);
-      estado('Sin conexión con la nube');
+      fallo(e, 'traer tus datos de la nube');
     }
   }
   document.addEventListener('visibilitychange', () => {
@@ -255,9 +280,10 @@
 
   async function signOut() {
     if (Object.keys(meta.pend).length) await flush();
-    if (Object.keys(meta.pend).length && !confirm('Hay cambios que no se subieron a la nube y se van a perder. ¿Cerrar sesión igual?')) return;
+    const S = APP.S, uid = Cloud.user && Cloud.user.id;
+    respaldar(uid); // siempre queda una copia en el celu; se vuelve a sumar al entrar
+    if (Object.keys(meta.pend).length) APP.toast('Hay cambios sin subir: quedan guardados en este celu y se suben cuando vuelvas a entrar.');
     await sb.auth.signOut();
-    const S = APP.S;
     S.dias = {}; S.medidas = {}; S.config = Object.fromEntries(Object.entries(S.config || {}).filter(([k]) => LOCAL_ONLY.includes(k)));
     meta.pend = {}; delete meta.uid; delete meta.ok; saveMeta();
     APP.lsSave(); APP.render();
@@ -279,6 +305,7 @@
     b.innerHTML = u ? `<span aria-hidden="true">${esc(ini)}</span>` : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
     b.setAttribute('aria-label', u ? 'Mi cuenta' : 'Entrar o crear cuenta');
     b.classList.toggle('pend', !!(u && Object.keys(meta.pend).length));
+    b.classList.toggle('err', !!(u && Cloud.error));
   }
   function haceCuanto(t) {
     if (!t) return 'todavía no';
@@ -288,7 +315,8 @@
   function estado(t) {
     botonCuenta();
     const e = $('cxEstado');
-    if (e) e.textContent = t || (Object.keys(meta.pend).length ? `${Object.keys(meta.pend).length} cambios por subir` : 'Todo guardado en la nube · ' + haceCuanto(meta.ok));
+    if (e) { e.classList.toggle('cx-err', !!Cloud.error); }
+    if (e) e.textContent = t || Cloud.error || (Object.keys(meta.pend).length ? `${Object.keys(meta.pend).length} cambios por subir` : 'Todo guardado en la nube · ' + haceCuanto(meta.ok));
   }
   function panel() {
     let p = $('cxPanel');

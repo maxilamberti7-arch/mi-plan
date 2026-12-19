@@ -53,6 +53,8 @@
   color: var(--ink, #111); font: inherit; font-weight: 800; display: grid; place-items: center; padding: 0; position: relative; }
 .cx-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; }
 .cx-btn.pend::after { content: ""; position: absolute; top: -1px; right: -1px; width: 10px; height: 10px; border-radius: 50%; background: var(--hot, #2bb3ff); border: 2px solid var(--bg, #fff); }
+.cx-btn.err::after { content: "!"; position: absolute; top: -4px; right: -4px; width: 16px; height: 16px; border-radius: 50%; background: #e5484d; color: #fff; font-size: 11px; line-height: 16px; text-align: center; border: 2px solid var(--bg, #fff); }
+.cx-err { color: #e5484d !important; }
 .cx-float { position: fixed; top: max(12px, env(safe-area-inset-top)); right: 14px; z-index: 50; }
 
 /* Cámara en Comidas */
