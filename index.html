@@ -412,7 +412,7 @@ input,textarea,select{scroll-margin-bottom:120px}
       <div><div class="mut">Meta para esta fecha</div><div class="big" id="pGoal">—</div><div class="mut" id="pGoalSub"></div></div>
     </div>
     <svg id="wchart" aria-label="Gráfico de peso"></svg>
-    <p class="note">Línea punteada: ritmo para llegar a 86 kg el 31 de mayo. Puntos: tus mediciones. Mirá la tendencia, no un día suelto.</p>
+    <p class="note" id="pNota">Línea punteada: ritmo para llegar a tu meta. Puntos: tus mediciones. Mirá la tendencia, no un día suelto.</p>
   </div>
   <div class="card">
     <h3>Nueva medición</h3>
@@ -562,7 +562,8 @@ const SES = {
  kb:{n:'Circuito KB',sub:'Opcional · sábado · 20-25 min · 5 rondas, 1 min de descanso entre rondas',items:[['swing','15 swings · KB 10 kg'],['goblet','10 sentadillas goblet · KB 10 kg'],['remo1','8 remos por lado · KB 8 kg'],['flex','10 flexiones']]},
  mov:{n:'Movilidad',sub:'10 minutos · todas las mañanas',items:[['circulos','1 minuto'],['gato','1 min 30 s'],['bisagra','1 minuto'],['sentprof','1 min 30 s'],['estocada','2 minutos (1 por lado)'],['puente','1 min 30 s'],['deadbug','1 min 30 s (sin la plancha lateral)']]}
 };
-const WEEK = {1:'torsoA',2:'piernasA',3:null,4:'torsoB',5:'piernasB',6:'kb',0:null};
+const WEEK_DEF = {1:'torsoA',2:'piernasA',3:null,4:'torsoB',5:'piernasB',6:'kb',0:null};
+const WEEK = {...WEEK_DEF}; /* se ajusta al perfil en syncPerfil() */
 const DOW = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 const MES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const QUICK = [
@@ -685,7 +686,10 @@ const DIAS=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
 function tipoOf(f){const d=S.dias[f]||{};if(d.tipoManual)return d.tipo||'base';if(d.tipo==='salida')return 'salida';return cfg('salidaDias').includes(parse(f).getDay())?'salida':'base'}
 const WEIGHT={piernasA:1.10,piernasB:1.10,torsoA:1.05,torsoB:1.05,kb:1.02};
 function dayWeight(f){const k=WEEK[parse(f).getDay()];return k?WEIGHT[k]:0.93}
-function protFor(f,tipo){if(tipo==='salida')return 140;const k=WEEK[parse(f).getDay()];return k&&k!=='kb'?180:160}
+function protFor(f,tipo){const P=cfg('prot')||160;if(tipo==='salida')return Math.round(P*.875/5)*5;const k=WEEK[parse(f).getDay()];return k&&k!=='kb'?Math.round(P*1.125/5)*5:P}
+/* Perfil del usuario: meta y rutina (los valores por defecto son el plan original) */
+function syncPerfil(){const e=cfg('entreno');for(let i=0;i<7;i++)WEEK[i]=e?(e[i]||null):WEEK_DEF[i];GOAL.peso=+cfg('metaPeso')||86;GOAL.fecha=cfg('metaFecha')||'2027-05-31'}
+const goalTxt=()=>{const g=parse(GOAL.fecha);return `${fmt1(GOAL.peso)} kg el ${g.getDate()} ${MES[g.getMonth()]}${g.getFullYear()!==new Date().getFullYear()?' '+g.getFullYear():''}`};
 function weekPlan(f){
   const wk=monday(f),t=today(),B=cfg('kcalSemana'),KS=cfg('kcalSalida');
   const days=Array.from({length:7},(_,i)=>{const fe=addDays(wk,i),tipo=tipoOf(fe),k=totals(dayData(fe)).k;return {f:fe,tipo,w:dayWeight(fe),real:k,logged:k>0,past:fe<t}});
@@ -993,7 +997,7 @@ let foodDay=today(),sess=null;
 function dayData(f){return S.dias[f]||blankDay(f)}
 function totals(d){let k=0,p=0;(d.comidas||[]).forEach(c=>{k+=+c.kcal||0;p+=+c.prot||0});return {k,p}}
 function render(){
-  const t=today();$('sub').textContent=nice(t).replace(/^./,c=>c.toUpperCase())+' · meta 86 kg en mayo';
+  syncPerfil();const t=today();$('sub').textContent=nice(t).replace(/^./,c=>c.toUpperCase())+' · meta '+goalTxt();
   if(view==='hoy')renderHoy();
   if(view==='comidas')renderComidas();
   if(view==='entreno')renderEntreno();
@@ -1062,18 +1066,18 @@ function renderEntreno(){
   $('sessBody').innerHTML=h;
 }
 function computeStart(){const meds=Object.values(S.medidas).filter(m=>m&&m.fecha&&m.peso).sort((a,b)=>a.fecha<b.fecha?-1:1);START=meds[0]||null;HITOS=START?[[START.fecha,START.peso],[GOAL.fecha,GOAL.peso]]:[]}
-function interpGoal(f){if(!HITOS.length)return GOAL.peso;const t=parse(f).getTime();for(let i=1;i<HITOS.length;i++){const a=parse(HITOS[i-1][0]).getTime(),b=parse(HITOS[i][0]).getTime();if(t<=b){const r=Math.max(0,(t-a)/(b-a));return HITOS[i-1][1]+(HITOS[i][1]-HITOS[i-1][1])*r}}return 86}
+function interpGoal(f){if(!HITOS.length)return GOAL.peso;const t=parse(f).getTime();for(let i=1;i<HITOS.length;i++){const a=parse(HITOS[i-1][0]).getTime(),b=parse(HITOS[i][0]).getTime();if(t<=b){const r=Math.max(0,(t-a)/(b-a));return HITOS[i-1][1]+(HITOS[i][1]-HITOS[i-1][1])*r}}return GOAL.peso}
 function renderProgreso(){
   const f=today();if(!$('mFecha').value)$('mFecha').value=f;
   computeStart();
   const meds=Object.values(S.medidas).filter(m=>m&&m.fecha).sort((a,b)=>a.fecha<b.fecha?-1:1);
   const all=meds.map(m=>START&&m.fecha===START.fecha?{...m,inicio:true}:m);
   const withW=all.filter(m=>m.peso);const last=withW[withW.length-1];
-  if(!last){$('pLast').textContent='—';$('pLastSub').textContent='Cargá tu primera medición abajo';$('pGoal').textContent=fmt1(GOAL.peso)+' kg';$('pGoalSub').textContent='Meta final · 31 may';$('wchart').innerHTML=''}
+  if(!last){$('pLast').textContent='—';$('pLastSub').textContent='Cargá tu primera medición abajo';$('pGoal').textContent=fmt1(GOAL.peso)+' kg';$('pGoalSub').textContent='Meta final · '+goalTxt().replace(/^[^ ]+ kg el /,'');$('wchart').innerHTML=''}
   else{
   $('pLast').textContent=fmt1(last.peso)+' kg';
   $('pLastSub').textContent=(last.inicio?'Inicio · ':'')+nice(last.fecha)+(last.peso<START.peso?` · −${fmt1(START.peso-last.peso)} kg`:'');
-  $('pGoal').textContent=fmt1(interpGoal(f))+' kg';$('pGoalSub').textContent='Meta final 86 kg · 31 may';
+  $('pGoal').textContent=fmt1(interpGoal(f))+' kg';$('pGoalSub').textContent='Meta final '+goalTxt();
   drawChart(withW);}
   // bars
   const days=Array.from({length:7},(_,i)=>addDays(f,i-6));
@@ -1089,7 +1093,9 @@ function drawChart(pts){
   const ys=[...HITOS.map(h=>h[1]),...pts.map(p=>p.peso)];const y0=Math.floor(Math.min(...ys)-1),y1=Math.ceil(Math.max(...ys)+1);
   const X=t=>pl+(t-t0)/(t1-t0)*(W-pl-pr),Y=v=>pt+(y1-v)/(y1-y0)*(H-pt-pb);
   let s='';for(let v=Math.ceil(y0/2)*2;v<=y1;v+=2)s+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${v}</text>`;
-  ['2027-01-01','2027-02-01','2027-03-01','2027-04-01','2027-05-01'].forEach(m=>{const x=X(parse(m).getTime());s+=`<text x="${x}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mut)">${MES[parse(m).getMonth()]}</text>`});
+  {const n=document.getElementById('pNota');if(n)n.textContent=`Línea punteada: ritmo para llegar a ${goalTxt()}. Puntos: tus mediciones. Mirá la tendencia, no un día suelto.`}
+  const meses=[];{const a=new Date(t0),b=new Date(t1);let d=new Date(a.getFullYear(),a.getMonth()+1,1);const paso=Math.max(1,Math.ceil(((b-a)/(30.4*864e5))/6));while(d<=b){meses.push(ymd(d));d=new Date(d.getFullYear(),d.getMonth()+paso,1)}}
+  meses.forEach(m=>{const x=X(parse(m).getTime());s+=`<text x="${x}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mut)">${MES[parse(m).getMonth()]}</text>`});
   s+=`<polyline fill="none" stroke="var(--mut)" stroke-width="2" stroke-dasharray="5 5" points="${HITOS.map(h=>X(parse(h[0]).getTime()).toFixed(1)+','+Y(h[1]).toFixed(1)).join(' ')}"/>`;
   s+=`<polyline fill="none" stroke="var(--hot)" stroke-width="3" points="${pts.map(p=>X(parse(p.fecha).getTime()).toFixed(1)+','+Y(p.peso).toFixed(1)).join(' ')}"/>`;
   s+=pts.map(p=>`<circle cx="${X(parse(p.fecha).getTime()).toFixed(1)}" cy="${Y(p.peso).toFixed(1)}" r="4.5" fill="var(--hot)"/>`).join('');
@@ -1114,7 +1120,7 @@ async function estimate(){
   if(window.MiPlanCloud&&MiPlanCloud.ready){try{const r=await MiPlanCloud.invoke({modo:'texto',texto:txt});if(r&&Array.isArray(r.items))items=r.items.map(cloudItem);nota=r&&r.nota||''}catch(e){toast(e.message+': uso la estimación rápida')}}
   else if(key){try{
     if(!sampleFn){const mod=await import(SDK_URL);const Anthropic=mod.default||mod.Anthropic;sampleFn=new Anthropic({apiKey:key,dangerouslyAllowBrowser:true})}
-    const prompt=`Sos nutricionista en Argentina. Estimá calorías y proteína de lo que comió esta persona (hombre adulto, porciones argentinas típicas si no aclara cantidad; si es comida de restaurante o casera, usá estimaciones realistas, no optimistas).\nTexto: """${txt}"""\nRespondé SOLO con JSON válido con esta forma: {"items":[{"nombre":"texto corto con la cantidad","kcal":numero,"prot":numero_en_gramos}]}. Separá cada alimento o bebida en un item.`;
+    const prompt=`Sos nutricionista en Argentina. Estimá calorías y proteína de lo que comió esta persona (${((S.config||{}).perfil||{}).sexo==='m'?'mujer adulta':'hombre adulto'}, porciones argentinas típicas si no aclara cantidad; si es comida de restaurante o casera, usá estimaciones realistas, no optimistas).\nTexto: """${txt}"""\nRespondé SOLO con JSON válido con esta forma: {"items":[{"nombre":"texto corto con la cantidad","kcal":numero,"prot":numero_en_gramos}]}. Separá cada alimento o bebida en un item.`;
     const r=await sampleFn.messages.create({model:'claude-opus-5-5',max_tokens:4000,output_config:{effort:'low'},messages:[{role:'user',content:prompt}]});
     if(r.stop_reason==='refusal')throw new Error('refusal');
     const t=r.content.filter(c=>c.type==='text').map(c=>c.text).join('');const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
@@ -1292,14 +1298,19 @@ requestAnimationFrame(anim);
 initStore();
 /* Puente para cuenta.js y comida-ia.js (archivos aparte) */
 function cloudItem(i){return {nombre:String(i.nombre||'').slice(0,80)+(i.gramos>0?` (${Math.round(i.gramos)} g)`:''),kcal:Math.max(0,Math.round(+i.kcal||0)),prot:Math.max(0,Math.round(+i.prot||0)),carb:Math.max(0,Math.round(+i.carb||0)),grasa:Math.max(0,Math.round(+i.grasa||0))}}
-window.MiPlanApp={S,render,lsSave,toast,addMeal,cloudItem,
+window.MiPlanApp={S,render,lsSave,toast,addMeal,cloudItem,cfg,CFG_DEF,
+  setConfig(o){editCfg({...(S.config||{}),...o});render();if(o.entreno&&window.MiPlanAvisos)MiPlanAvisos.resync()},
+  setMedida(f,v){editMed(f,v)},
+  lastPeso(){const m=Object.values(S.medidas).filter(x=>x&&x.peso).sort((a,b)=>a.fecha<b.fecha?1:-1)[0];return m?m.peso:null},
   setPending(txt,items,msg){pending={txt,items,src:'ia'};$('estMsg').textContent=msg||'';renderPrev();$('prev').scrollIntoView({behavior:'smooth',block:'nearest'})}};
 }
 </script>
 <link rel="stylesheet" href="cuenta.css">
+<link rel="stylesheet" href="perfil.css">
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
 <script src="cuenta.js"></script>
 <script src="comida-ia.js"></script>
+<script src="perfil.js"></script>
 </body>
 </html>

@@ -60,12 +60,30 @@
         if (r.error) throw r.error;
         delete meta.pend[k]; saveMeta();
       }
-      meta.ok = Date.now(); saveMeta(); estado();
+      meta.ok = Date.now(); saveMeta(); Cloud.error = null; avisado = false; estado();
+      if (!Object.keys(meta.pend).length) localStorage.removeItem(RESP(uid));
     } catch (e) {
       console.warn('No se pudo subir', e);
-      estado('Sin conexión: se sube cuando vuelva');
+      fallo(e, 'guardar en la nube');
     } finally { flushing = false; }
     if (Object.keys(meta.pend).length) { clearTimeout(flushT); flushT = setTimeout(flush, 20000); }
+  }
+  // Copia de seguridad local por cuenta: nada se borra del celu sin dejar una copia.
+  const RESP = (uid) => 'miplan-respaldo-' + uid;
+  function respaldar(uid) {
+    const S = APP.S;
+    if (!uid || (!Object.keys(S.dias).length && !Object.keys(S.medidas).length)) return;
+    try { localStorage.setItem(RESP(uid), JSON.stringify({ dias: S.dias, medidas: S.medidas, config: cloudCfg(S.config), cuando: Date.now() })); } catch (e) {}
+  }
+  function leerRespaldo(uid) { try { return JSON.parse(localStorage.getItem(RESP(uid)) || 'null'); } catch (e) { return null; } }
+  let avisado = false;
+  function fallo(e, donde) {
+    const t = (e && (e.message || e.code)) || '';
+    const txt = /permission denied|42501|row-level security/i.test(t) ? 'La nube rechazó el guardado (permisos de la base).'
+      : /fetch|network|Failed/i.test(t) ? 'Sin conexión: se sube cuando vuelva internet.'
+      : 'No se pudo ' + donde + ': ' + t;
+    Cloud.error = txt; estado(txt);
+    if (!avisado) { avisado = true; APP.toast(txt); }
   }
   const cloudCfg = (c) => { const o = { ...(c || {}) }; LOCAL_ONLY.forEach((k) => delete o[k]); return o; };
   addEventListener('online', () => flush());
@@ -105,7 +123,8 @@
       Cloud.perfil = perf.data || null;
       const primera = meta.uid !== uid;
       if (primera && meta.uid) {
-        // Este celu tenía datos de otra cuenta: no se mezclan.
+        // Este celu tenía datos de otra cuenta: no se mezclan (quedan en su copia de seguridad).
+        respaldar(meta.uid);
         S.dias = {}; S.medidas = {}; S.config = Object.fromEntries(Object.entries(S.config || {}).filter(([k]) => LOCAL_ONLY.includes(k)));
         meta.pend = {};
       }
@@ -126,8 +145,14 @@
           else delete S[tabla][fecha];                     // se borró desde otro dispositivo
         }
       }
+      const resp = primera && leerRespaldo(uid);
+      if (resp) {
+        // Datos de esta cuenta que quedaron en el celu al cerrar sesión: se suman y se suben.
+        for (const [f, d] of Object.entries(resp.dias || {})) { S.dias[f] = S.dias[f] ? unirDia(structuredClone(S.dias[f]), d) : d; meta.pend['dias/' + f] = 1; }
+        for (const [f, m] of Object.entries(resp.medidas || {})) { if (!S.medidas[f]) { S.medidas[f] = m; meta.pend['medidas/' + f] = 1; } }
+      }
       const nubeCfg = (perf.data && perf.data.config) || {};
-      if (primera && !Object.keys(nubeCfg).length) meta.pend.config = 1;
+      if (primera && !Object.keys(nubeCfg).length && Object.keys(cloudCfg(S.config)).length) meta.pend.config = 1;
       if (!meta.pend.config) {
         const loc = Object.fromEntries(Object.entries(S.config || {}).filter(([k]) => LOCAL_ONLY.includes(k)));
         S.config = { ...nubeCfg, ...loc };
@@ -137,9 +162,10 @@
       lastPull = Date.now();
       await flush();
       estado();
+      document.dispatchEvent(new CustomEvent('miplan:sync'));
     } catch (e) {
       console.warn('No se pudo sincronizar', e);
-      estado('Sin conexión con la nube');
+      fallo(e, 'traer tus datos de la nube');
     }
   }
   document.addEventListener('visibilitychange', () => {
@@ -217,14 +243,6 @@
     if (a === 'cerrar-panel') { const p = $('cxPanel'); if (p) p.hidden = true; document.documentElement.classList.remove('cx-lock'); return; }
     if (a === 'salir') { await signOut(); return; }
     if (a === 'sync') { await pull(); APP.toast('Listo, sincronizado'); panel(); return; }
-    if (a === 'rol') {
-      const id = b.dataset.id, fila = b.closest('.cx-user');
-      const rol = fila.querySelector('select').value, tope = parseInt(fila.querySelector('input').value, 10);
-      b.disabled = true;
-      const { error } = await sb.rpc('admin_actualizar', { usuario: id, nuevo_rol: rol, nuevo_tope: isNaN(tope) ? 30 : tope });
-      APP.toast(error ? error.message : 'Usuario actualizado'); b.disabled = false;
-      return;
-    }
   });
   document.addEventListener('submit', async (ev) => {
     if (ev.target.id !== 'cxForm') return;
@@ -255,9 +273,10 @@
 
   async function signOut() {
     if (Object.keys(meta.pend).length) await flush();
-    if (Object.keys(meta.pend).length && !confirm('Hay cambios que no se subieron a la nube y se van a perder. ¿Cerrar sesión igual?')) return;
+    const S = APP.S, uid = Cloud.user && Cloud.user.id;
+    respaldar(uid); // siempre queda una copia en el celu; se vuelve a sumar al entrar
+    if (Object.keys(meta.pend).length) APP.toast('Hay cambios sin subir: quedan guardados en este celu y se suben cuando vuelvas a entrar.');
     await sb.auth.signOut();
-    const S = APP.S;
     S.dias = {}; S.medidas = {}; S.config = Object.fromEntries(Object.entries(S.config || {}).filter(([k]) => LOCAL_ONLY.includes(k)));
     meta.pend = {}; delete meta.uid; delete meta.ok; saveMeta();
     APP.lsSave(); APP.render();
@@ -279,6 +298,7 @@
     b.innerHTML = u ? `<span aria-hidden="true">${esc(ini)}</span>` : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
     b.setAttribute('aria-label', u ? 'Mi cuenta' : 'Entrar o crear cuenta');
     b.classList.toggle('pend', !!(u && Object.keys(meta.pend).length));
+    b.classList.toggle('err', !!(u && Cloud.error));
   }
   function haceCuanto(t) {
     if (!t) return 'todavía no';
@@ -288,7 +308,8 @@
   function estado(t) {
     botonCuenta();
     const e = $('cxEstado');
-    if (e) e.textContent = t || (Object.keys(meta.pend).length ? `${Object.keys(meta.pend).length} cambios por subir` : 'Todo guardado en la nube · ' + haceCuanto(meta.ok));
+    if (e) { e.classList.toggle('cx-err', !!Cloud.error); }
+    if (e) e.textContent = t || Cloud.error || (Object.keys(meta.pend).length ? `${Object.keys(meta.pend).length} cambios por subir` : 'Todo guardado en la nube · ' + haceCuanto(meta.ok));
   }
   function panel() {
     let p = $('cxPanel');
@@ -299,26 +320,12 @@
       <p><b>${esc(pf.nombre || u.email)}</b><br><span class="mut">${esc(u.email)}${pf.rol === 'admin' ? ' · admin' : ''}</span></p>
       <p class="mut" id="cxEstado"></p>
       <div class="cx-row"><button class="btn alt sm" data-cx="sync">Sincronizar ahora</button><button class="btn alt sm" data-cx="salir">Cerrar sesión</button></div>
+      <div class="cx-row"><button class="btn sm" data-pf="abrir">Mi perfil y plan</button>${pf.rol === 'admin' ? '<button class="btn sm" data-pf="admin">Panel de admin</button>' : ''}</div>
       <p class="mut">La IA de comidas (texto, foto, etiqueta) está incluida: hasta ${esc(pf.ia_por_dia ?? 30)} consultas por día.</p>
-      ${pf.rol === 'admin' ? '<h3 class="cx-sub">Usuarios</h3><div id="cxUsers" class="mut">Cargando…</div>' : ''}
     </div>`;
     p.hidden = false; document.documentElement.classList.add('cx-lock');
     estado();
-    if (pf.rol === 'admin') usuarios();
   }
-  async function usuarios() {
-    const el = $('cxUsers'); if (!el) return;
-    const { data, error } = await sb.from('perfiles').select('id,email,nombre,rol,ia_por_dia,creado').order('creado', { ascending: false }).limit(200);
-    if (error) { el.textContent = 'No se pudo cargar la lista.'; return; }
-    el.innerHTML = `<p class="mut">${data.length} usuario${data.length === 1 ? '' : 's'}</p>` + data.map((x) => {
-      const yo = x.id === Cloud.user.id;
-      return `<div class="cx-user"><span>${esc(x.email || x.nombre || x.id)}<br><small>desde ${esc(String(x.creado).slice(0, 10))}${yo ? ' · vos' : ''}</small></span>` +
-        (yo ? `<small>${esc(x.rol)} · IA ${esc(x.ia_por_dia)}/día</small>` :
-        `<span class="cx-ctl"><select aria-label="Rol de ${esc(x.email)}"><option value="usuario"${x.rol === 'usuario' ? ' selected' : ''}>Usuario</option><option value="admin"${x.rol === 'admin' ? ' selected' : ''}>Admin</option></select>` +
-        `<input type="number" inputmode="numeric" min="0" max="1000" value="${esc(x.ia_por_dia)}" aria-label="Consultas de IA por día"><button class="btn alt sm" data-cx="rol" data-id="${esc(x.id)}">Guardar</button></span>`) + '</div>';
-    }).join('');
-  }
-
   /* ---------- ARRANQUE ---------- */
   sb.auth.onAuthStateChange((evento, session) => {
     const antes = Cloud.user && Cloud.user.id;

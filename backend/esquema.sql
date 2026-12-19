@@ -77,6 +77,14 @@ create policy "editar perfil propio" on public.perfiles
   for update using (id = auth.uid()) with check (id = auth.uid());
 drop policy if exists "admin edita perfiles" on public.perfiles;
 
+-- Permisos de tabla (los proyectos nuevos de Supabase no los dan solos).
+grant usage on schema public to authenticated, service_role;
+grant select, insert, update, delete on public.dias, public.medidas to authenticated;
+grant select on public.perfiles, public.uso_ia to authenticated;
+grant all on public.perfiles, public.dias, public.medidas, public.uso_ia to service_role;
+grant usage, select on all sequences in schema public to service_role;
+grant execute on function public.es_admin() to authenticated, service_role;
+
 -- Un usuario común solo puede cambiar su nombre y sus ajustes, no su rol ni su tope de IA.
 revoke update on public.perfiles from authenticated;
 grant update (nombre, config) on public.perfiles to authenticated;
@@ -103,6 +111,26 @@ begin
 end $$;
 revoke execute on function public.admin_actualizar(uuid, text, int) from public, anon;
 grant execute on function public.admin_actualizar(uuid, text, int) to authenticated;
+
+-- Resumen de usuarios para el panel de admin (sin mostrar lo que come cada uno).
+create or replace function public.admin_resumen()
+returns table (id uuid, email text, nombre text, rol text, ia_por_dia int, creado timestamptz,
+               ultimo_ingreso timestamptz, ultimo_registro timestamptz, dias_registrados bigint, ia_24h bigint, tiene_perfil boolean)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.es_admin() then raise exception 'Solo un admin puede ver esto'; end if;
+  return query
+    select p.id, p.email, p.nombre, p.rol, p.ia_por_dia, p.creado,
+           u.last_sign_in_at,
+           (select max(d.actualizado) from public.dias d where d.user_id = p.id),
+           (select count(*) from public.dias d where d.user_id = p.id),
+           (select count(*) from public.uso_ia x where x.user_id = p.id and x.creado > now() - interval '24 hours'),
+           (p.config ? 'perfil')
+    from public.perfiles p left join auth.users u on u.id = p.id
+    order by p.creado desc;
+end $$;
+revoke execute on function public.admin_resumen() from public, anon;
+grant execute on function public.admin_resumen() to authenticated;
 
 -- Para hacerte admin, después de crear tu cuenta en la app, corré esta línea con tu email:
 -- update public.perfiles set rol = 'admin', ia_por_dia = 200 where email = 'TU_EMAIL';
