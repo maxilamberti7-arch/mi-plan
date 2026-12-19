@@ -185,6 +185,46 @@ tr.hoy td{font-weight:800;color:var(--hot)}
 .step button{height:44px;padding:0;border-radius:10px;border:0;background:var(--card2);font-size:22px;font-weight:800}
 .step div{text-align:center;font-family:var(--disp);font-weight:900;font-size:19px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .step small{display:block;font:700 10px Inter,sans-serif;white-space:normal;line-height:1.15;margin-bottom:2px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+/* ---------- AVISOS ---------- */
+.av-status{padding:18px}
+.av-head{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:start}
+.av-head h3{font-size:18px;text-transform:none;letter-spacing:0;margin-top:2px}
+.av-head p{margin:6px 0 0}
+.av-big{width:48px;height:48px;border-radius:14px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:24px}
+.av-ok{background:var(--hot);color:var(--hotink);font-weight:900}
+.av-cta{width:100%;margin-top:14px;min-height:54px;font-size:17px}
+.av-status #testBtn{margin-top:12px}
+.st-off,.st-login{border-color:var(--hot)}
+.av-steps{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.av-steps li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px}
+.av-steps b{width:30px;height:30px;border-radius:50%;background:var(--hot);color:var(--hotink);display:flex;align-items:center;justify-content:center;font-family:var(--disp)}
+.av-steps svg{vertical-align:-3px;margin-left:2px}
+.av-list{padding:4px 14px}
+.av-row{display:grid;grid-template-columns:40px minmax(0,1fr) 52px;gap:12px;align-items:start;padding:14px 0;border-bottom:1px solid var(--line)}
+.av-row:last-child{border-bottom:0}
+.av-row.off .av-ic,.av-row.off b{opacity:.5}
+.av-ic{width:40px;height:40px;border-radius:12px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:20px}
+.av-main b{display:block;font-size:16px}
+.av-main .mut{display:block;font-size:13px}
+.av-times{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.av-times input[type=time]{width:auto;min-width:0;flex:0 0 auto;padding:6px 10px;min-height:38px;font-weight:700;font-size:15px;border-radius:10px}
+.av-times input:disabled{opacity:.45}
+.av-mini{width:38px;height:38px;border-radius:10px;border:1.5px solid var(--line);background:transparent;font-size:18px;font-weight:800}
+.sw{position:relative;display:block;width:52px;height:32px;margin-top:4px}
+.sw input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer;z-index:1}
+.sw i{position:absolute;inset:0;border-radius:999px;background:var(--card2);border:1px solid var(--line);transition:background .2s}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--mut);transition:transform .2s,background .2s}
+.sw input:checked+i{background:var(--hot);border-color:var(--hot)}
+.sw input:checked+i::after{transform:translateX(20px);background:var(--hotink)}
+.sw input:focus-visible+i{outline:3px solid var(--hot);outline-offset:2px}
+/* ---------- iOS: campos de fecha/hora y teclado ---------- */
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:left}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
+.grid2>*,.gwopt>*{min-width:0}
+label.f input,label.f select,label.f textarea{max-width:100%}
+html.kb nav.tabs{display:none}
+html.kb body{padding-bottom:24px}
+input,textarea,select{scroll-margin-bottom:120px}
 </style>
 </head>
 <body>
@@ -391,24 +431,24 @@ tr.hoy td{font-weight:800;color:var(--hot)}
 
 <!-- ALERTAS -->
 <section class="view" id="v-alertas">
-  <h2>Avisos</h2>
-  <div class="card" id="installCard">
-    <h3>1. Instalá la app</h3>
-    <p class="mut">En el iPhone las notificaciones solo funcionan si la app está en la pantalla de inicio (iOS 16.4 o más nuevo). Abrí esta página en <b>Safari</b>, tocá <b>Compartir</b> → <b>Agregar a inicio</b> y después abrila desde el ícono.</p>
+  <div class="card av-status" id="avStatus"></div>
+  <h2>Tus avisos</h2>
+  <div class="card av-list" id="avList"></div>
+  <p class="note">Los avisos salen de nuestro servidor y pueden llegar con unos minutos de demora. Si cambiás de celular, activalos de nuevo en el nuevo.</p>
+  <a class="btn alt" href="#ajustes" style="display:flex;justify-content:center;align-items:center;text-decoration:none;margin:18px 0">⚙ Ajustes, respaldo y más</a>
+</section>
+
+<section class="view" id="v-ajustes">
+  <a class="back" href="#alertas">‹ Avisos</a>
+  <div id="perfilSlot"></div>
+  <div id="adminSlot"></div>
+  <div class="card">
+    <h3>Notificaciones de este celular</h3>
+    <p class="mut" id="pushMsg" style="margin:6px 0 0"></p>
+    <div class="row" style="margin-top:10px"><button class="btn alt sm" id="testBtn">Probar en este celular</button><button class="btn alt sm" id="pushReset">Volver a activar</button></div>
   </div>
   <div class="card">
-    <h3>2. Activá las notificaciones</h3>
-    <p class="mut">Te llegan como en cualquier app: movilidad 7:30, agua 9, 13 y 17 h, caminata 12:30 y 20 h, entreno 17:45 (lun, mar, jue y vie) y circuito KB el sábado a las 11. Pueden demorar unos minutos.</p>
-    <div class="row"><button class="btn" id="pushBtn">Activar notificaciones</button><button class="btn alt" id="testBtn">Probar</button></div>
-    <p class="note" id="pushMsg"></p>
-    <div id="subBox" style="display:none;margin-top:12px">
-      <p class="mut" style="margin:0 0 8px">Último paso: copiá este código y guardalo en GitHub como secreto <b>PUSH_SUBS</b> (<a href="https://github.com/maxilamberti7-arch/mi-plan/settings/secrets/actions/new">abrir</a>). Con eso tu iPhone queda anotado para recibir los avisos.</p>
-      <textarea id="subTxt" readonly style="font-size:12px;min-height:110px"></textarea>
-      <div class="row" style="margin-top:8px"><button class="btn sm" id="subCopy">Copiar código</button><button class="btn alt sm" id="subDone">Ya lo guardé</button></div>
-    </div>
-  </div>
-  <div class="card">
-    <h3>3. Salud y Zepp Life, automático</h3>
+    <h3>Salud y Zepp Life (en pausa)</h3>
     <p class="mut">Una vez configurado, el iPhone manda solo tus pasos, peso y % de grasa varias veces por día, y la app los carga sola cada vez que la abrís. Zepp Life tiene que estar mandando sus datos a Salud (Zepp Life → Perfil → Agregar cuentas → Apple Health).</p>
     <label class="f"><span>Link del gist</span><input type="text" id="gistId" placeholder="https://gist.github.com/…" autocomplete="off"></label>
     <label class="f"><span>Token de GitHub</span><input type="password" id="ghToken" placeholder="ghp_…" autocomplete="off"></label>
@@ -437,9 +477,9 @@ tr.hoy td{font-weight:800;color:var(--hot)}
     </details>
   </div>
   <div class="card">
-    <h3>4. IA para estimar comidas (opcional)</h3>
+    <h3>Clave propia de IA (opcional)</h3>
     <p class="mut">Sin esto, la app estima con su tabla propia. Con una clave de la API de Claude estima cualquier comida que escribas. Se crea en <b>console.anthropic.com</b> → API Keys y queda guardada solo en este celular. Con tu uso son centavos de dólar por mes.</p>
-    <div class="row" style="flex-wrap:nowrap"><input type="password" id="apiKey" placeholder="sk-ant-..." autocomplete="off" aria-label="Clave de la API"><button class="btn sm" id="keySave">Guardar</button></div>
+    <div class="row"><input type="password" id="apiKey" placeholder="sk-ant-..." autocomplete="off" aria-label="Clave de la API"><button class="btn sm" id="keySave">Guardar</button></div>
     <p class="note" id="keyMsg"></p>
   </div>
   <div class="card">
@@ -908,8 +948,12 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.gwc){S.config={...S.config,[t.dataset.gwc]:t.checked};editCfg(S.config);audioUnlock()}});
 
+
+/* teclado abierto en iPhone: escondo la barra de abajo para que no tape campos ni botones */
+document.addEventListener('focusin',e=>{if(e.target.matches('input:not([type=checkbox]):not([type=radio]),textarea,select'))document.documentElement.classList.add('kb')});
+document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(!a||!a.matches('input:not([type=checkbox]):not([type=radio]),textarea,select'))document.documentElement.classList.remove('kb')},120));
 /* ---------- ROUTING ---------- */
-const TITLES={hoy:'Hoy',comidas:'Comidas',entreno:'Entreno',progreso:'Progreso',alertas:'Avisos',agua:'Agua',pasos:'Pasos',semana:'Semana'};
+const TITLES={hoy:'Hoy',comidas:'Comidas',entreno:'Entreno',progreso:'Progreso',alertas:'Avisos',ajustes:'Ajustes',agua:'Agua',pasos:'Pasos',semana:'Semana'};
 let view='hoy';
 function applySync(h,quiet){
   const m=h.match(/^pasos-(\d+)$/);
@@ -938,7 +982,7 @@ function applyHash(){
 function show(v){
   view=v;
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
-  const nv=['agua','pasos','semana'].includes(v)?'hoy':v;document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===nv));scrollTo(0,0);
+  const nv=['agua','pasos','semana'].includes(v)?'hoy':v==='ajustes'?'alertas':v;document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===nv));scrollTo(0,0);
   $('title').textContent=TITLES[v];
   render();
 }
@@ -957,6 +1001,7 @@ function render(){
   if(view==='agua')renderAgua();
   if(view==='pasos')renderPasos();
   if(view==='semana')renderSemana();
+  if(view==='alertas'||view==='ajustes')renderAlertas();
 }
 function renderHoy(){
   const f=today(),d=dayData(f),tg=targetFor(f),tot=totals(d);
@@ -1097,22 +1142,78 @@ const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigat
 const b64u=x=>{const p='='.repeat((4-x.length%4)%4);const r=atob((x+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
 let swReg=null;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>{swReg=r;return navigator.serviceWorker.ready}).then(r=>{swReg=r;pushStatus()}).catch(()=>{});
-async function pushStatus(){
-  $('installCard').style.display=isStandalone()?'none':'block';
-  if(!swReg||!('PushManager' in window)||!('Notification' in window)){$('pushMsg').textContent=isStandalone()?'Este celular no admite notificaciones web: necesitás iOS 16.4 o más nuevo.':'Primero instalá la app en la pantalla de inicio.';return}
-  const sub=await swReg.pushManager.getSubscription();
-  if(sub){$('pushMsg').textContent=S.config.pushOk?'Notificaciones activas en este celular.':'Permiso dado. Falta guardar el código de abajo en GitHub.';showSub(sub)}
-  else $('pushMsg').textContent=Notification.permission==='denied'?'Las notificaciones están bloqueadas: activalas en Ajustes → Notificaciones → Mi plan.':'';
+/* ---------- AVISOS ---------- */
+const AV_META=[
+  ['movilidad','🧘','Movilidad','Todos los días',[0,1,2,3,4,5,6]],
+  ['agua','💧','Agua','Todos los días',[0,1,2,3,4,5,6]],
+  ['caminata','🚶','Caminata','Todos los días',[0,1,2,3,4,5,6]],
+  ['entreno','🏋️','Entreno','Lun, mar, jue y vie (15 min antes)',[1,2,4,5]],
+  ['kb','🔔','Circuito KB','Sábados (opcional)',[6]],
+  ['pesaje','⚖️','Pesarte','Lunes, en ayunas',[1]]];
+const AV_DEF={movilidad:{on:true,horas:['07:30']},agua:{on:true,horas:['09:00','13:00','17:00']},caminata:{on:true,horas:['12:30','20:00']},entreno:{on:true,horas:['17:45']},kb:{on:true,horas:['11:00']},pesaje:{on:false,horas:['08:00']}};
+function avDias(k,def){if(k!=='entreno'&&k!=='kb')return def;const d=Object.keys(WEEK).map(Number).filter(n=>WEEK[n]&&SES[WEEK[n]]&&(k==='kb'?WEEK[n]==='kb':WEEK[n]!=='kb')).sort((a,b)=>(a||7)-(b||7));return d.length?d:def}
+const DIASL=['dom','lun','mar','mié','jue','vie','sáb'];
+function avDesc(k,desc,dias){if(k==='entreno')return (dias.map(d=>DIASL[d]).join(', ')||'Tus días de entreno')+' (tus días de entreno)';if(k==='kb')return dias.length?dias.map(d=>DIASL[d]).join(', ')+' (opcional)':desc;return desc}
+function avCfg(){const c=(S.config||{}).avisos||{};const o={};AV_META.forEach(([k,,,,dias])=>{const ds=avDias(k,dias);o[k]={...AV_DEF[k],...(c[k]||{}),dias:ds};if(k==='entreno')o[k].ses=Object.fromEntries(ds.map(d=>[d,SES[WEEK[d]]?SES[WEEK[d]].n:'entrenar']))});return o}
+function avSave(o){editCfg({...S.config,avisos:o,tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'America/Argentina/Buenos_Aires'})}
+const isIOS=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let curSub=null;
+async function pushInfo(){
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return {st:isIOS()&&!isStandalone()?'install':'nosupport'};
+  if(isIOS()&&!isStandalone())return {st:'install'};
+  if(!swReg)return {st:'loading'};
+  curSub=await swReg.pushManager.getSubscription();
+  if(Notification.permission==='denied')return {st:'denied'};
+  const cloud=window.MiPlanCloud;
+  if(cloud&&cloud.on&&!cloud.user)return {st:'login',sub:curSub};
+  if(!curSub||Notification.permission!=='granted')return {st:'off'};
+  const saved=((S.config||{}).pushSubs||[]).some(x=>x.endpoint===curSub.endpoint);
+  if(!saved)rememberSub(curSub);
+  return {st:'on',sub:curSub};
 }
-function showSub(sub){$('subBox').style.display=S.config.pushOk?'none':'block';$('subTxt').value=JSON.stringify(sub.toJSON())}
+function rememberSub(sub){const j=sub.toJSON();const list=((S.config||{}).pushSubs||[]).filter(x=>x.endpoint!==j.endpoint);list.unshift({endpoint:j.endpoint,keys:j.keys,ua:isIOS()?'iPhone':'otro',desde:today()});
+  editCfg({...S.config,pushSubs:list.slice(0,5),pushOk:true,tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'America/Argentina/Buenos_Aires',avisos:avCfg()})}
+window.MiPlanAvisos={resync:()=>{if((S.config||{}).avisos)avSave(avCfg())}};
+async function pushStatus(){if(view==='alertas'||view==='ajustes')renderAlertas()}
 async function enablePush(){
-  if(!isStandalone()){toast('Primero agregala a la pantalla de inicio');$('installCard').scrollIntoView();return}
-  if(!swReg||!('PushManager' in window)){toast('Este celular no admite notificaciones web');return}
-  const perm=await Notification.requestPermission();
-  if(perm!=='granted'){$('pushMsg').textContent='No diste permiso. Podés activarlo en Ajustes → Notificaciones → Mi plan.';return}
-  try{const sub=(await swReg.pushManager.getSubscription())||await swReg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUBLIC)});$('pushMsg').textContent='Permiso dado. Falta guardar el código de abajo en GitHub.';showSub(sub)}
-  catch(e){$('pushMsg').textContent='No se pudo activar: '+(e&&e.message||e)}
+  const btn=$('avGo');if(btn){btn.disabled=true;btn.textContent='Activando…'}
+  try{const perm=await Notification.requestPermission();
+    if(perm!=='granted'){toast('Sin permiso no te puedo mandar avisos');renderAlertas();return}
+    const sub=(await swReg.pushManager.getSubscription())||await swReg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUBLIC)});
+    rememberSub(sub);toast('¡Listo! Avisos activados');
+    swReg.showNotification('Avisos activados',{body:'Así te van a llegar. Podés elegir cuáles y a qué hora.',icon:'icons/icon-192.png',tag:'prueba'});
+  }catch(e){toast('No se pudo activar: '+(e&&e.message||e))}
+  renderAlertas();
 }
+const STEP_SVG='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
+async function renderAlertas(){
+  const inf=await pushInfo();const box=$('avStatus');
+  const T={
+    install:`<div class="av-head"><span class="av-big">📲</span><div><h3>Primero, instalá la app</h3><p class="mut">En el iPhone los avisos solo llegan si la app está en tu pantalla de inicio.</p></div></div>
+      <ol class="av-steps"><li><b>1</b><span>Abrí esta página en <b>Safari</b> y tocá Compartir ${STEP_SVG}</span></li><li><b>2</b><span>Elegí <b>Agregar a inicio</b></span></li><li><b>3</b><span>Abrí la app desde el ícono y volvé a esta pantalla</span></li></ol>`,
+    nosupport:`<div class="av-head"><span class="av-big">🙁</span><div><h3>Este celular no admite avisos</h3><p class="mut">Hace falta iOS 16.4 o más nuevo (o Chrome en Android).</p></div></div>`,
+    loading:`<p class="mut">Cargando…</p>`,
+    denied:`<div class="av-head"><span class="av-big">🔕</span><div><h3>Los avisos están bloqueados</h3><p class="mut">Abrí <b>Ajustes</b> del iPhone → <b>Notificaciones</b> → <b>Cuestión de peso</b> y activá <b>Permitir notificaciones</b>. Después volvé acá.</p></div></div>`,
+    login:`<div class="av-head"><span class="av-big">👤</span><div><h3>Entrá a tu cuenta</h3><p class="mut">Los avisos se guardan en tu cuenta, así te llegan aunque cambies de celular.</p></div></div><button class="btn av-cta" data-cx="entrar">Entrar o crear cuenta</button>`,
+    off:`<div class="av-head"><span class="av-big">🔔</span><div><h3>Activá tus avisos</h3><p class="mut">Te recordamos tomar agua, caminar, la movilidad y el entreno, en los horarios que elijas abajo.</p></div></div><button class="btn av-cta" id="avGo">Activar avisos</button>`,
+    on:`<div class="av-head"><span class="av-big av-ok">✓</span><div><h3>Avisos activados</h3><p class="mut">Te llegan a este celular. Elegí abajo cuáles querés y a qué hora.</p></div></div><button class="btn alt sm" id="testBtn">Mandarme una prueba</button>`};
+  box.innerHTML=T[inf.st]||'';box.className='card av-status st-'+inf.st;
+  const o=avCfg();
+  $('avList').innerHTML=AV_META.map(([k,ic,n,desc])=>{const a=o[k];return `<div class="av-row ${a.on?'':'off'}"><div class="av-ic" aria-hidden="true">${ic}</div><div class="av-main"><b>${n}</b><span class="mut">${esc(avDesc(k,desc,a.dias))}</span>
+    <div class="av-times">${a.horas.map((h,i)=>`<input type="time" step="300" value="${h}" data-avt="${k}" data-i="${i}" aria-label="${n}, horario ${i+1}" ${a.on?'':'disabled'}>`).join('')}${k==='agua'&&a.on?`${a.horas.length<6?`<button class="av-mini" data-avadd="agua" aria-label="Agregar horario">+</button>`:''}${a.horas.length>1?`<button class="av-mini" data-avdel="agua" aria-label="Quitar horario">−</button>`:''}`:''}</div></div>
+    <label class="sw"><input type="checkbox" data-avon="${k}" ${a.on?'checked':''} aria-label="${n}"><i></i></label></div>`}).join('');
+  if($('pushMsg'))$('pushMsg').textContent={on:'Activadas en este celular.',off:'Todavía no las activaste.',denied:'Bloqueadas en los ajustes del iPhone.',install:'Primero instalá la app en la pantalla de inicio.',login:'Entrá a tu cuenta para activarlas.',nosupport:'Este celular no las admite.'}[inf.st]||'';
+}
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.avon){const o=avCfg();o[t.dataset.avon].on=t.checked;avSave(o);renderAlertas()}
+  else if(t.dataset.avt&&t.value){const o=avCfg();const v=t.value.slice(0,5);const[h,m]=v.split(':').map(Number);o[t.dataset.avt].horas[+t.dataset.i]=pad(h)+':'+pad(Math.round(m/5)*5%60);o[t.dataset.avt].horas.sort();avSave(o);toast('Horario guardado')}
+});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='avGo')enablePush();
+  else if(b.dataset.avadd){const o=avCfg();const hs=o.agua.horas;const last=hs[hs.length-1]||'09:00';const h=Math.min(22,+last.slice(0,2)+2);hs.push(pad(h)+':00');avSave(o);renderAlertas()}
+  else if(b.dataset.avdel){const o=avCfg();o.agua.horas.pop();avSave(o);renderAlertas()}
+  else if(b.id==='pushReset'){(async()=>{try{const s=await swReg.pushManager.getSubscription();if(s){const ep=s.endpoint;await s.unsubscribe();editCfg({...S.config,pushSubs:((S.config||{}).pushSubs||[]).filter(x=>x.endpoint!==ep)})}}catch(e){}location.hash='alertas';renderAlertas()})()}
+});
 function syncFromText(txt){const m=String(txt||'').trim().match(/sync(-[dpwf]\d+)+/);if(!m){$('healthMsg').textContent='No encontré datos. Corré primero el Atajo.';return}applySync(m[0],false);$('healthMsg').textContent='Listo, datos cargados.'}
 let syncing=false;
 async function autoSync(manual){
@@ -1159,8 +1260,7 @@ document.addEventListener('click',async e=>{
   else if(b.dataset.del)editDay(foodDay,d=>d.comidas=(d.comidas||[]).filter(c=>c.id!==b.dataset.del));
   else if(b.dataset.mdel)editMed(b.dataset.mdel,null);
   else if(b.id==='mSave'){const f=$('mFecha').value,p=parseFloat($('mPeso').value),g=parseFloat($('mGrasa').value),c=parseFloat($('mCint').value);if(!f||!(p>0)){toast('Poné al menos la fecha y el peso');return}const v={fecha:f,peso:p};if(g>0)v.grasa=g;if(c>0)v.cintura=c;editMed(f,v);['mPeso','mGrasa','mCint'].forEach(i=>$(i).value='');toast('Medición guardada')}
-  else if(b.id==='pushBtn')enablePush();
-  else if(b.id==='testBtn'){if(swReg&&'Notification' in window&&Notification.permission==='granted')swReg.showNotification('Mi plan',{body:'Así te van a llegar los avisos.',icon:'icons/icon-192.png'});else toast('Primero activá las notificaciones')}
+  else if(b.id==='testBtn'){if(swReg&&'Notification' in window&&Notification.permission==='granted')swReg.showNotification('Cuestión de peso',{body:'Prueba: así te van a llegar los avisos.',icon:'icons/icon-192.png'});else toast('Primero activá las notificaciones')}
   else if(b.id==='subCopy'){try{await navigator.clipboard.writeText($('subTxt').value);toast('Código copiado')}catch(e){$('subTxt').select();toast('Seleccioná y copiá el texto')}}
   else if(b.id==='subDone'){editCfg({...S.config,pushOk:true});pushStatus()}
   else if(b.id==='autoSave'){const gid=($('gistId').value.trim().match(/[0-9a-f]{20,}/i)||[''])[0],tok=$('ghToken').value.trim();if(!gid||!tok){$('autoMsg').textContent='Pegá el link del gist y el token.';return}editCfg({...S.config,gistId:gid,ghToken:tok});$('ghToken').value='';$('gistId').value='';autoSync(true)}

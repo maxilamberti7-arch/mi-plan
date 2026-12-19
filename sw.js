@@ -1,4 +1,4 @@
-const CACHE = 'miplan-v3';
+const CACHE = 'miplan-v4';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png'];
 
 self.addEventListener('install', e => {
