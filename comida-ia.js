@@ -29,7 +29,7 @@
     w.innerHTML = `<button type="button" class="btn alt sm" data-cf="foto">${ICON.foto}Foto del plato</button>` +
       `<button type="button" class="btn alt sm" data-cf="etiqueta">${ICON.etiqueta}Etiqueta</button>` +
       `<button type="button" class="btn alt sm" data-cf="codigo">${ICON.codigo}Código de barras</button>` +
-      `<input type="file" accept="image/*" capture="environment" id="cfFile" hidden>`;
+      `<input type="file" accept="image/*" id="cfFile" hidden>`;
     slot.appendChild(w);
   }
   montar();
