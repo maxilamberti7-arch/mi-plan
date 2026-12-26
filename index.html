@@ -38,8 +38,8 @@ header.top::after{content:"";display:block;height:14px;margin-top:14px;backgroun
 .brand svg{width:22px;height:22px;flex:none}
 .brand b{color:var(--ink);font-weight:900}
 header.top p{margin:6px 0 0;color:var(--mut);font-weight:500;font-size:14px}
-.view{display:none}.view.on{display:block;animation:in .18s ease-out}
-@keyframes in{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
+.view{display:none}.view.on{display:block;animation:in .24s cubic-bezier(.2,.8,.3,1)}
+@keyframes in{from{opacity:.2;transform:translateX(var(--dx,0))}to{opacity:1;transform:none}}
 /* tabs */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;background:rgba(7,9,11,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:4px 4px calc(4px + env(safe-area-inset-bottom));z-index:9}
 nav.tabs a{flex:1;color:var(--mut);text-decoration:none;font-size:11px;font-weight:700;letter-spacing:.03em;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:54px;justify-content:center;position:relative}
@@ -55,7 +55,7 @@ nav.tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2
 .big{font-family:var(--disp);font-weight:900;font-size:34px;line-height:1;font-stretch:118%;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .mut{color:var(--mut);font-size:14px}
 .bar{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin-top:10px}
-.bar i{display:block;height:100%;background:var(--hot);border-radius:8px;transition:width .3s}
+.bar i{display:block;height:100%;background:var(--hot);border-radius:8px;transition:width .5s cubic-bezier(.2,.8,.3,1)}
 .bar.ok i{background:var(--hot2)}
 /* buttons */
 .btn{background:var(--hot);color:var(--hotink);border:0;border-radius:12px;padding:12px 18px;font-weight:800;min-height:46px;letter-spacing:.01em;white-space:nowrap}
@@ -155,7 +155,6 @@ tr.hoy td{font-weight:800;color:var(--hot)}
 .ses-hero .btn{background:var(--onDeep);color:var(--hot)}
 .ses-hero .btn.alt{background:transparent;color:var(--onDeep);border-color:var(--track)}
 @media (max-width:420px){.ex{grid-template-columns:104px minmax(0,1fr)}.ex svg{width:104px;height:94px}.ring{width:108px;height:108px}.meal{grid-template-columns:minmax(0,1fr) 76px 40px}.meal .t{grid-column:1/-1;margin-bottom:-6px}.big{font-size:30px}}
-@media (prefers-reduced-motion:reduce){.bar i{transition:none}.view.on{animation:none}}
 /* ---------- TIMER (estilo intervalos) ---------- */
 .gw{position:fixed;inset:0;z-index:50;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);transition:background .25s}
 .gw[hidden]{display:none}
@@ -240,9 +239,88 @@ label.f input,label.f select,label.f textarea{max-width:100%}
 html.kb nav.tabs{display:none}
 html.kb body{padding-bottom:24px}
 input,textarea,select{scroll-margin-bottom:120px}
+/* ---------- ANIMACIONES ---------- */
+/* .enter: la pantalla recién se abrió (lo pone show() y dura menos de 1 s) */
+.view.enter .bar i{animation:growX .6s cubic-bezier(.2,.8,.3,1) backwards;transform-origin:left}
+.view.enter .bars b{animation:growY .5s cubic-bezier(.2,.8,.3,1) backwards;transform-origin:bottom}
+.view.enter #wchart .ln{stroke-dasharray:1;animation:draw .8s ease-out backwards}
+nav.tabs a.on svg{animation:pop .32s cubic-bezier(.3,1.6,.5,1)}
+@keyframes growX{from{transform:scaleX(0)}}
+@keyframes growY{from{transform:scaleY(0)}}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes pop{from{transform:scale(.78)}}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}}
+/* apertura: logo a pantalla completa que vuela hasta el encabezado */
+#splash{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;animation:spSafe .3s 4s forwards}
+#splash .bg{position:absolute;inset:0;background:var(--bg)}
+#splash svg{position:relative;width:148px;height:148px;overflow:visible;transform-origin:0 0}
+#splash .tk{stroke:#5cc8f5;stroke-width:.5;stroke-linecap:round;animation:spTick .25s backwards}
+#splash .arc{stroke-dasharray:1;animation:draw .75s .1s cubic-bezier(.5,0,.2,1) backwards}
+#splash .ndl{transform-origin:16px 16px;animation:spNdl 1.05s .1s backwards}
+#splash .wm{position:relative;overflow:hidden;font-family:var(--disp);font-stretch:125%;font-style:italic;font-weight:900;font-size:30px;line-height:1.1;text-transform:uppercase;text-align:center;padding:0 8px}
+#splash .wm span{display:block;animation:spWord .5s .45s cubic-bezier(.2,.8,.3,1) backwards}
+#splash .wm span+span{color:var(--hot);animation-delay:.55s}
+@keyframes spTick{from{opacity:0}}
+@keyframes spNdl{0%{transform:rotate(-95deg);animation-timing-function:cubic-bezier(.5,0,.3,1)}52%{transform:rotate(22deg);animation-timing-function:ease-in-out}72%{transform:rotate(-10deg);animation-timing-function:ease-in-out}88%{transform:rotate(4deg);animation-timing-function:ease-in-out}to{transform:none}}
+@keyframes spWord{from{transform:translateY(110%)}}
+@keyframes spSafe{to{opacity:0;visibility:hidden}}
+html.splash .view.on>*,html.splash #daybar,html.splash header.top h1,html.splash header.top p{opacity:0}
+html.launch :is(header.top h1,header.top p,#daybar,.view.on>*){animation:rise .5s cubic-bezier(.2,.8,.3,1) backwards}
+html.launch #daybar{animation-delay:.06s}
+html.launch .view.on>*{animation-delay:.3s}
+html.launch .view.on>:nth-child(1){animation-delay:.1s}html.launch .view.on>:nth-child(2){animation-delay:.16s}html.launch .view.on>:nth-child(3){animation-delay:.22s}
+/* festejo al cumplir una meta: no tapa ni frena nada */
+.fest{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;pointer-events:none;animation:festOut .3s 1.9s forwards}
+.fest>div{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;background:var(--ink);color:var(--bg);border-radius:24px;padding:24px 28px;max-width:80vw;text-align:center;font-family:var(--disp);font-weight:900;font-size:19px;line-height:1.15;box-shadow:0 20px 60px rgba(0,0,0,.5);animation:festIn .4s cubic-bezier(.3,1.5,.5,1)}
+.fest svg{width:92px;height:92px;overflow:visible}
+.fest .c{stroke-dasharray:1;animation:draw .6s .1s ease-out backwards}
+.fest .v{stroke-dasharray:1;animation:draw .3s .6s ease-out backwards}
+.fest .p{stroke:#5cc8f5;stroke-width:3;stroke-linecap:round;opacity:0;animation:festP .7s .6s ease-out}
+@keyframes festIn{from{opacity:0;transform:scale(.7)}}
+@keyframes festOut{to{opacity:0}}
+@keyframes festP{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-26px)}}
+@media (prefers-reduced-motion:reduce){
+  .bar i{transition:none}
+  .view.on,.view.enter .bar i,.view.enter .bars b,.view.enter #wchart .ln,nav.tabs a.on svg,.fest>div,.fest .c,.fest .v,.fest .p{animation:none}
+}
 </style>
 </head>
 <body>
+
+<div id="splash" aria-hidden="true"><div class="bg"></div>
+  <svg viewBox="0 0 32 32"><g class="tks"></g><circle cx="16" cy="16" r="13" fill="none" stroke="#252c33" stroke-width="4"/><path class="arc" pathLength="1" d="M16 3a13 13 0 1 1-12.4 9" fill="none" stroke="#5cc8f5" stroke-width="4" stroke-linecap="round"/><g class="ndl"><path d="M16 16 9.5 21.5" stroke="#f5f8fa" stroke-width="3" stroke-linecap="round"/></g><circle cx="16" cy="16" r="2.6" fill="#f5f8fa"/></svg>
+  <div class="wm"><span>Cuestión</span><span>de peso</span></div>
+</div>
+<script>
+/* Apertura: corre sola con CSS; al terminar (o al tocar) el logo vuela al encabezado y avisa con "miplan:open" */
+function splashStart(){
+  const sp=document.getElementById('splash'),root=document.documentElement;
+  // sin animación si el iPhone pide menos movimiento o si se vuelve de un link (login, Salud)
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches||/access_token|error|type=|sync|pasos-/.test(location.hash)||/[?&]code=/.test(location.search)){sp.remove();return}
+  root.classList.add('splash');
+  sp.querySelector('.tks').innerHTML=Array.from({length:40},(_,i)=>`<line class="tk" x1="16" x2="16" y1="${i%5?-1.4:-2.6}" y2="-.4" transform="rotate(${i*9} 16 16)" style="animation-delay:${i*15}ms"/>`).join('');
+  let gone=false;
+  const leave=()=>{
+    if(gone)return;gone=true;
+    root.classList.remove('splash');root.classList.add('launch');
+    dispatchEvent(new Event('miplan:open'));
+    setTimeout(()=>root.classList.remove('launch'),1000);
+    const logo=sp.querySelector('svg'),to=document.querySelector('.brand svg');
+    sp.style.pointerEvents='none';
+    if(!logo.animate||!to){sp.remove();return}
+    const a=logo.getBoundingClientRect(),b=to.getBoundingClientRect(),o={duration:480,easing:'cubic-bezier(.6,0,.2,1)',fill:'forwards'};
+    sp.querySelector('.tks').animate({opacity:[1,0]},{duration:160,fill:'forwards'});
+    sp.querySelector('.wm').animate({opacity:[1,0]},{duration:160,fill:'forwards'});
+    sp.querySelector('.bg').animate({opacity:[1,0]},{duration:380,fill:'forwards'});
+    logo.animate({transform:['none',`translate(${b.left-a.left}px,${b.top-a.top}px) scale(${b.width/a.width})`]},o);
+    setTimeout(()=>sp.remove(),500);
+  };
+  sp.querySelector('.ndl').addEventListener('animationend',()=>setTimeout(leave,250));
+  sp.addEventListener('pointerdown',leave);
+  setTimeout(leave,3000);
+}
+splashStart();
+</script>
 
 <header class="top"><div class="wrap">
   <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="#252c33" stroke-width="4"/><path d="M16 3a13 13 0 1 1-12.4 9" fill="none" stroke="#5cc8f5" stroke-width="4" stroke-linecap="round"/><path d="M16 16 9.5 21.5" stroke="#f5f8fa" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="16" r="2.6" fill="#f5f8fa"/></svg><span><b>Cuestión</b> de peso</span><span style="flex:1"></span><span id="cuentaSlot"></span></div>
@@ -631,12 +709,42 @@ function write(path,val){
 function blankDay(f){return {fecha:f,tipo:'base',comidas:[],agua:0,pasos:null,hechos:[],movilidad:false}}
 function editDay(f,fn){
   if(!S.ready){toast('Cargando tus datos…');return}
-  const d=structuredClone(S.dias[f]||blankDay(f));fn(d);S.dias[f]=d;render();write(BASE+'/dias/'+f,d);
+  const d=structuredClone(S.dias[f]||blankDay(f));fn(d);const m=f===today()&&metaNueva(S.dias[f]||blankDay(f),d);S.dias[f]=d;render();write(BASE+'/dias/'+f,d);if(m)festejar(m);
 }
 function editMed(f,val){if(!S.ready){toast('Cargando tus datos…');return}if(val)S.medidas[f]=val;else delete S.medidas[f];render();write(BASE+'/medidas/'+f,val)}
 function editCfg(val){S.config=val;lsSave();if(window.MiPlanCloud&&MiPlanCloud.on)MiPlanCloud.queue('config',val)}
 
 function initStore(){lsLoad();S.ready=true;render();applyHash();setTimeout(()=>autoSync(false),300)}
+
+/* ---------- ANIMACIONES ---------- */
+/* Número que corre hasta el valor nuevo. Si render() se repite con el mismo valor, no se reinicia. */
+function countTo(el,to,f){
+  if(el._to===to&&el._run)return;
+  const from=el._v??to;cancelAnimationFrame(el._run);el._run=0;el._to=to;
+  if(from===to||reduce.matches){el._v=to;el.textContent=f(to);return}
+  let t0=0;const step=ts=>{t0=t0||ts;const k=Math.min(1,(ts-t0)/650),v=from+(to-from)*(1-(1-k)**3);el._v=v;el.textContent=f(v);if(k<1)el._run=requestAnimationFrame(step);else{el._v=to;el._run=0}};
+  el.textContent=f(from);el._run=requestAnimationFrame(step);
+}
+const SINFEST=['calent','mov'];
+function metaNueva(a,b){
+  const pasa=(x,y,m)=>(x||0)<m&&(y||0)>=m;
+  if(pasa(a.agua,b.agua,cfg('aguaMeta')))return '¡Meta de agua cumplida!';
+  if(pasa(a.pasos,b.pasos,stepGoal(today())))return '¡Meta de pasos cumplida!';
+  if(Object.keys(SES).some(k=>!SINFEST.includes(k)&&!allDone(k,a.hechos)&&allDone(k,b.hechos)))return '¡Entreno completo!';
+  return '';
+}
+function festejar(txt){
+  if(document.documentElement.classList.contains('splash')){addEventListener('miplan:open',()=>setTimeout(festejar,700,txt),{once:true});return}
+  document.querySelectorAll('.fest').forEach(x=>x.remove());
+  const el=document.createElement('div');el.className='fest';el.setAttribute('role','status');
+  el.innerHTML=`<div><svg viewBox="0 0 100 100" aria-hidden="true">${Array.from({length:20},(_,i)=>`<g transform="rotate(${i*18} 50 50)"><line class="p" x1="50" x2="50" y1="-2" y2="${i%2?-6:-12}"/></g>`).join('')}<circle cx="50" cy="50" r="40" fill="none" stroke="rgba(4,18,27,.12)" stroke-width="11"/><circle class="c" pathLength="1" cx="50" cy="50" r="40" fill="none" stroke="#5cc8f5" stroke-width="11" stroke-linecap="round" transform="rotate(-90 50 50)"/><path class="v" pathLength="1" d="M34 51 46 63 67 39" fill="none" stroke="#07090b" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${esc(txt)}</span></div>`;
+  document.body.appendChild(el);setTimeout(()=>el.remove(),2250);
+}
+/* al irse la pantalla de apertura, los números y el dial arrancan de cero */
+let arcPrev=0,botPrev=null;
+addEventListener('miplan:open',()=>{if(view!=='hoy')return;arcPrev=0;['kcalLeft','aguaVal','pasosVal'].forEach(i=>{const e=$(i);cancelAnimationFrame(e._run);e._run=0;e._to=null;e._v=0});enterView('hoy');render()});
+let enterT;
+function enterView(v){const s=$('v-'+v);document.querySelectorAll('.view.enter').forEach(x=>x.classList.remove('enter'));s.classList.add('enter');clearTimeout(enterT);enterT=setTimeout(()=>s.classList.remove('enter'),900)}
 
 /* ---------- FIGURE ENGINE ---------- */
 const V=a=>{a=a*Math.PI/180;return [Math.sin(a),-Math.cos(a)]};
@@ -750,6 +858,8 @@ function renderAgua(){
   $('agSub').textContent=`${botTxt(ag)} de ${fmt(b)} ml · meta ${botTxt(m)}`;
   $('agBar').style.width=Math.min(100,ag/m*100)+'%';
   const nb=Math.ceil(m/b);$('agBottles').innerHTML=Array.from({length:nb},(_,i)=>{const fill=Math.max(0,Math.min(1,(ag-i*b)/b));return `<i><b style="height:${fill*100}%"></b></i>`}).join('');
+  if(botPrev&&botPrev.f===f&&botPrev.ag!==ag&&!reduce.matches)[...$('agBottles').children].forEach((el,i)=>{const h=x=>Math.max(0,Math.min(1,(x-i*b)/b))*100+'%',k=el.firstChild;if(k.animate&&h(botPrev.ag)!==h(ag))k.animate({height:[h(botPrev.ag),h(ag)]},{duration:550,easing:'cubic-bezier(.2,.8,.3,1)'})});
+  botPrev={f,ag};
   const sh=past?m:aguaShould(),falta=sh-ag;
   $('agNow').textContent=ag>=m?(past?'¡Meta cumplida ese día!':'¡Meta cumplida hoy!'):past?`Faltaron ${fmt(falta)} ml para la meta (${botTxt(falta)}).`:falta>0?`A esta hora deberías ir por ${fmt1(sh/1000)} L: te faltan ${fmt(falta)} ml (${botTxt(falta)}).`:`Vas adelantado: ${fmt(-falta)} ml por encima del plan.`;
   $('agBotBtn').textContent=`+ botella (${fmt(b)})`;$('agVasoBtn').textContent=`+ vaso (${fmt(cfg('vaso'))})`;$('agMediaBtn').textContent=`+ ½ botella`;
@@ -1008,7 +1118,9 @@ function applyHash(){
   }
   show(TITLES[h]?h:'hoy');if(h==='alertas'&&typeof pushStatus==='function')pushStatus();
 }
+const ORDEN=['hoy','agua','pasos','semana','comidas','entreno','progreso','alertas','ajustes'];
 function show(v){
+  if(v!==view||!document.querySelector('.view.on')){$('v-'+v).style.setProperty('--dx',(ORDEN.indexOf(v)<ORDEN.indexOf(view)?-28:28)+'px');enterView(v)}
   view=v;
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   const nv=['agua','pasos','semana'].includes(v)?'hoy':v==='ajustes'?'alertas':v;document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===nv));scrollTo(0,0);
@@ -1056,8 +1168,10 @@ function renderHoy(){
   const f=viewDay(),past=isPast(),d=dayData(f),tg=targetFor(f),tot=totals(d);
   const left=tg.kcal-tot.k,pct=Math.min(1,tot.k/tg.kcal);
   const C=2*Math.PI*50;
-  $('ring').innerHTML=`<circle cx="60" cy="60" r="50" fill="none" stroke="rgba(4,18,27,.15)" stroke-width="10"/>${Array.from({length:40},(_,i)=>{const a=i/40*2*Math.PI;return `<line x1="${(60+38*Math.sin(a)).toFixed(1)}" y1="${(60-38*Math.cos(a)).toFixed(1)}" x2="${(60+(i%5?35:32)*Math.sin(a)).toFixed(1)}" y2="${(60-(i%5?35:32)*Math.cos(a)).toFixed(1)}" stroke="rgba(4,18,27,.35)" stroke-width="1.2"/>`}).join('')}<circle cx="60" cy="60" r="50" fill="none" stroke="${left<0?'#ff6b5e':'#04121b'}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(C*pct).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 60 60)"/><text x="60" y="60" text-anchor="middle" fill="#04121b" font-family="Archivo" font-weight="900" font-size="21" style="font-stretch:115%">${fmt(tot.k)}</text><text x="60" y="76" text-anchor="middle" fill="rgba(4,18,27,.7)" font-size="10" font-weight="700">DE ${fmt(tg.kcal)}</text>`;
-  $('kcalLeft').textContent=left>=0?fmt(left):'+'+fmt(-left);
+  $('ring').innerHTML=`<circle cx="60" cy="60" r="50" fill="none" stroke="rgba(4,18,27,.15)" stroke-width="10"/>${Array.from({length:40},(_,i)=>{const a=i/40*2*Math.PI;return `<line x1="${(60+38*Math.sin(a)).toFixed(1)}" y1="${(60-38*Math.cos(a)).toFixed(1)}" x2="${(60+(i%5?35:32)*Math.sin(a)).toFixed(1)}" y2="${(60-(i%5?35:32)*Math.cos(a)).toFixed(1)}" stroke="rgba(4,18,27,.35)" stroke-width="1.2"/>`}).join('')}<circle cx="60" cy="60" r="50" fill="none" stroke="${left<0?'#ff6b5e':'#04121b'}" stroke-width="10" stroke-linecap="round" class="arco" stroke-dasharray="${(C*pct).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 60 60)"/><text x="60" y="60" text-anchor="middle" fill="#04121b" font-family="Archivo" font-weight="900" font-size="21" style="font-stretch:115%">${fmt(tot.k)}</text><text x="60" y="76" text-anchor="middle" fill="rgba(4,18,27,.7)" font-size="10" font-weight="700">DE ${fmt(tg.kcal)}</text>`;
+  if(arcPrev!==pct&&!reduce.matches){const a=$('ring').querySelector('.arco');if(a.animate)a.animate({strokeDasharray:[`${C*arcPrev} ${C}`,`${C*pct} ${C}`]},{duration:650,easing:'cubic-bezier(.2,.8,.3,1)'})}
+  arcPrev=pct;
+  countTo($('kcalLeft'),left,v=>v>=0?fmt(v):'+'+fmt(-v));
   $('kcalLbl').textContent=left>=0?(past?'Quedaron libres (kcal)':'Te quedan (kcal)'):'Te pasaste (kcal)';
   $('kcalSub').textContent=(d.comidas||[]).length?`${d.comidas.length} registro${d.comidas.length===1?'':'s'}${past?'':' hoy'} · tocá para anotar`:past?'Sin registros · tocá para cargar lo que comiste':'Tocá para anotar lo que comés';
   $('protBar').style.width=Math.min(100,tot.p/tg.prot*100)+'%';
@@ -1073,11 +1187,11 @@ function renderHoy(){
   }else h+=`<div class="big" style="margin:8px 0 4px">${dow===3?'Descanso activo':'Descanso'}</div><div class="mut">${past?'No había entreno ese día.':dow===3?'Hoy toca caminar.':'Recuperá. Igual mantené tus pasos.'}</div>`;
   h+=`<label class="done"><input type="checkbox" id="movChk" ${d.movilidad?'checked':''}> Movilidad de la mañana (10 min)</label>`;
   $('trainCard').innerHTML=h;
-  const ag=d.agua||0,m=cfg('aguaMeta');$('aguaVal').textContent=fmt1(ag/1000);$('aguaMetaLbl').textContent=' / '+fmt1(m/1000)+' L';
+  const ag=d.agua||0,m=cfg('aguaMeta');countTo($('aguaVal'),ag,v=>fmt1(v/1000));$('aguaMetaLbl').textContent=' / '+fmt1(m/1000)+' L';
   $('aguaBar').style.width=Math.min(100,ag/m*100)+'%';
   const sh=aguaShould();$('aguaHint').textContent=ag>=m?'¡Meta cumplida!':past?`Faltaron ${fmt(m-ag)} ml`:sh>ag?`Deberías ir por ${fmt1(sh/1000)} L`:'Vas bien';
   $('hoyBot').textContent=`+ botella`;
-  const g=stepGoal(f);$('pasosVal').textContent=d.pasos!=null?fmt(d.pasos):'—';
+  const g=stepGoal(f);{const e=$('pasosVal');if(d.pasos!=null)countTo(e,d.pasos,fmt);else{cancelAnimationFrame(e._run);e._run=0;e._to=null;e._v=0;e.textContent='—'}}
   $('pasosMeta').textContent=`Meta ${fmt(g)}`;
   $('pasosBar').style.width=Math.min(100,(d.pasos||0)/g*100)+'%';
   $('pasosBar').parentElement.classList.toggle('ok',(d.pasos||0)>=g);
@@ -1151,7 +1265,7 @@ function drawChart(pts){
   const meses=[];{const a=new Date(t0),b=new Date(t1);let d=new Date(a.getFullYear(),a.getMonth()+1,1);const paso=Math.max(1,Math.ceil(((b-a)/(30.4*864e5))/6));while(d<=b){meses.push(ymd(d));d=new Date(d.getFullYear(),d.getMonth()+paso,1)}}
   meses.forEach(m=>{const x=X(parse(m).getTime());s+=`<text x="${x}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mut)">${MES[parse(m).getMonth()]}</text>`});
   s+=`<polyline fill="none" stroke="var(--mut)" stroke-width="2" stroke-dasharray="5 5" points="${HITOS.map(h=>X(parse(h[0]).getTime()).toFixed(1)+','+Y(h[1]).toFixed(1)).join(' ')}"/>`;
-  s+=`<polyline fill="none" stroke="var(--hot)" stroke-width="3" points="${pts.map(p=>X(parse(p.fecha).getTime()).toFixed(1)+','+Y(p.peso).toFixed(1)).join(' ')}"/>`;
+  s+=`<polyline class="ln" pathLength="1" fill="none" stroke="var(--hot)" stroke-width="3" points="${pts.map(p=>X(parse(p.fecha).getTime()).toFixed(1)+','+Y(p.peso).toFixed(1)).join(' ')}"/>`;
   s+=pts.map(p=>`<circle cx="${X(parse(p.fecha).getTime()).toFixed(1)}" cy="${Y(p.peso).toFixed(1)}" r="4.5" fill="var(--hot)"/>`).join('');
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
 }
